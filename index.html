@@ -7,40 +7,55 @@
     <style>
         * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
         body {
-            margin: 0; background: #080808; display: flex; align-items: center;
+            margin: 0; background: #050505; display: flex; align-items: center;
             justify-content: center; height: 100vh; width: 100vw; color: #f2f2f2;
             font-family: 'Courier New', Courier, monospace; overflow: hidden;
         }
         #game-wrapper {
-            position: relative; width: 100%; max-width: 960px; aspect-ratio: 16 / 10;
-            max-height: 100vh; background: #000; border: 4px solid #2a2a2a; overflow: hidden;
+            position: relative; width: 100%; max-width: 980px; aspect-ratio: 16 / 10;
+            max-height: 100vh; background: #000; border: 4px solid #222; overflow: hidden;
+            box-shadow: 0 0 60px rgba(0,0,0,1);
         }
-        canvas { width: 100%; height: 100%; display: block; filter: grayscale(100%) contrast(135%) brightness(95%); }
-        #vignette { position: absolute; inset: 0; box-shadow: inset 0 0 90px rgba(0,0,0,0.95); pointer-events: none; z-index: 5; }
+        canvas { width: 100%; height: 100%; display: block; filter: grayscale(100%) contrast(138%) brightness(96%); }
+        #vignette {
+            position: absolute; inset: 0;
+            box-shadow: inset 0 0 95px rgba(0,0,0,0.96);
+            pointer-events: none; z-index: 5;
+        }
         .hidden { display: none !important; }
+
+        /* Верхний HUD */
         #hud-top {
             position: absolute; top: 8px; left: 8px; right: 8px; z-index: 15;
             display: flex; flex-wrap: wrap; gap: 5px; align-items: center; pointer-events: none;
         }
-        .hud-badge { background: rgba(0,0,0,0.78); border: 2px solid #ddd; padding: 4px 8px; font-size: 12px; font-weight: bold; }
+        .hud-badge {
+            background: rgba(0,0,0,0.82); border: 2px solid #e0e0e0;
+            padding: 4px 8px; font-size: 12px; font-weight: bold;
+        }
         .hud-btn {
             pointer-events: auto; background: #eee; color: #111; border: 2px solid #000;
-            padding: 4px 9px; font-family: inherit; font-weight: bold; font-size: 12px; cursor: pointer; margin-left: auto;
+            padding: 4px 9px; font-family: inherit; font-weight: bold; font-size: 12px;
+            cursor: pointer; margin-left: auto;
         }
         .hud-btn + .hud-btn { margin-left: 4px; }
+
+        /* Экраны меню и титров немого кино */
         .overlay-screen {
-            position: absolute; inset: 0; background: radial-gradient(circle, #1c1c1c 0%, #050505 100%);
+            position: absolute; inset: 0;
+            background: radial-gradient(circle, #1a1a1a 0%, #030303 100%);
             z-index: 25; display: flex; align-items: center; justify-content: center; padding: 12px;
         }
         .film-border {
-            width: 100%; height: 100%; border: 8px double #e0e0e0; display: flex;
+            width: 100%; height: 100%; border: 10px double #e5e5e5; display: flex;
             flex-direction: column; align-items: center; justify-content: center; padding: 14px; text-align: center;
         }
-        h1 { font-size: clamp(32px, 6vw, 60px); letter-spacing: 8px; margin: 0; }
-        h2 { font-size: clamp(18px, 3vw, 26px); margin: 0 0 10px 0; }
+        h1 { font-size: clamp(34px, 6.5vw, 66px); letter-spacing: 10px; margin: 0; text-shadow: 4px 4px 0 #333; }
+        h2 { font-size: clamp(17px, 2.8vw, 26px); margin: 0 0 10px 0; letter-spacing: 2px; }
         .story-box {
-            max-width: 650px; max-height: 52%; overflow-y: auto; font-size: 14px; line-height: 1.45;
-            margin-bottom: 14px; padding: 10px; border-top: 2px solid #777; border-bottom: 2px solid #777; text-align: left;
+            max-width: 660px; max-height: 52%; overflow-y: auto; font-size: 14px; line-height: 1.5;
+            margin-bottom: 14px; padding: 12px; border-top: 2px solid #888; border-bottom: 2px solid #888;
+            text-align: left; background: rgba(0,0,0,0.45);
         }
         .menu-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
         .btn {
@@ -49,7 +64,12 @@
         }
         .btn:active, .btn:hover { background: #111; color: #fff; }
         .btn:disabled { opacity: 0.35; pointer-events: none; }
-        .chapters-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 600px; margin-bottom: 14px; }
+        .chapters-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+            width: 100%; max-width: 620px; margin-bottom: 14px;
+        }
+
+        /* Управление Standoff 2 */
         #mobile-controls { position: absolute; inset: 0; z-index: 14; pointer-events: none; }
         #left-touch-zone { position: absolute; top: 45px; bottom: 0; left: 0; width: 45%; pointer-events: auto; touch-action: none; }
         #joystick-base {
@@ -58,16 +78,19 @@
         }
         #joystick-knob {
             position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px;
-            border-radius: 50%; background: rgba(255,255,255,0.85); border: 2px solid #000;
+            border-radius: 50%; background: rgba(255,255,255,0.88); border: 2px solid #000;
         }
         #right-look-zone { position: absolute; top: 45px; bottom: 0; right: 0; width: 55%; pointer-events: auto; touch-action: none; }
-        #action-buttons { position: absolute; bottom: 20px; right: 20px; z-index: 16; display: flex; align-items: flex-end; gap: 10px; pointer-events: auto; }
+        #action-buttons {
+            position: absolute; bottom: 20px; right: 20px; z-index: 16;
+            display: flex; align-items: flex-end; gap: 10px; pointer-events: auto;
+        }
         .mob-btn {
-            border-radius: 50%; background: rgba(255,255,255,0.24); border: 3px solid rgba(255,255,255,0.85);
+            border-radius: 50%; background: rgba(255,255,255,0.24); border: 3px solid rgba(255,255,255,0.88);
             color: #fff; font-family: inherit; font-weight: bold; touch-action: none;
         }
         .mob-btn:active { background: #fff; color: #000; }
-        .mob-btn.big { width: 82px; height: 82px; font-size: 14px; }
+        .mob-btn.big { width: 84px; height: 84px; font-size: 14px; }
         .mob-btn.small { width: 52px; height: 52px; font-size: 11px; }
     </style>
 </head>
@@ -95,9 +118,10 @@
         </div>
     </div>
 
+    <!-- Главное меню -->
     <div id="screen-menu" class="overlay-screen">
         <div class="film-border">
-            <div style="font-size:12px; color:#aaa; letter-spacing:2px;">«ЧЕРНО-БЕЛАЯ КИНОХРОНИКА»</div>
+            <div style="font-size:12px; color:#aaa; letter-spacing:3px;">«ЧЕРНО-БЕЛАЯ КИНОХРОНИКА» ПРЕДСТАВЛЯЕТ</div>
             <h1>РАЗБОЙ</h1>
             <div style="font-size:13px; color:#ccc; margin:6px 0 16px;">ДЕЛО СИНДИКАТА «ЧЕРНЫЙ ТУЗ» • 1933</div>
             <div class="menu-buttons">
@@ -110,14 +134,16 @@
         </div>
     </div>
 
+    <!-- Выбор главы -->
     <div id="screen-chapters" class="overlay-screen hidden">
         <div class="film-border">
-            <h2>ВЫБОР ГЛАВЫ</h2>
+            <h2>АРХИВ ДЕЛА (ВЫБОР ГЛАВЫ)</h2>
             <div id="chapters-list" class="chapters-grid"></div>
             <button class="btn" id="btn-back-menu">НАЗАД</button>
         </div>
     </div>
 
+    <!-- Блокнот улик -->
     <div id="screen-journal" class="overlay-screen hidden">
         <div class="film-border">
             <h2>БЛОКНОТ ДЕТЕКТИВА</h2>
@@ -126,15 +152,17 @@
         </div>
     </div>
 
+    <!-- Сюжетная сцена -->
     <div id="screen-scene" class="overlay-screen hidden">
         <div class="film-border">
-            <div id="scene-tag" style="font-size:12px; color:#aaa;">СЦЕНА</div>
+            <div id="scene-tag" style="font-size:12px; color:#aaa; letter-spacing:2px;">СЦЕНА</div>
             <h2 id="scene-title">ГЛАВА I</h2>
             <div class="story-box" id="scene-content"></div>
             <button class="btn" id="btn-scene-next">ПРОДОЛЖИТЬ</button>
         </div>
     </div>
 
+    <!-- Финал / Поражение -->
     <div id="screen-end" class="overlay-screen hidden">
         <div class="film-border">
             <h2 id="end-title">КОНЕЦ ПЛЕНКИ</h2>
@@ -147,7 +175,146 @@
     </div>
 </div>
 
-<script src="chapters.js"></script>
-<script src="engine.js"></script>
-</body>
-</html>
+<script>
+// 6 УНИКАЛЬНЫХ ЛОКАЦИЙ (каждая со своим стилем стен, неба, пола и погодой)
+const CHAPTERS = [
+    {
+        title: "ГЛАВА I: ПЕРЕУЛОК СВИНЦОВЫХ ТЕНЕЙ",
+        theme: "alley", // Кирпичные стены трущоб + ночной дождь
+        ceilColor: "#141414", floorColor: "#2d2d2d", wallStyle: "brick",
+        introSpeaker: "КОМИССАР О'МАЛЛИ (ПО ТЕЛЕФОНУ):",
+        introText: "«Час назад из хранилища банка вынесли все золото. Следы ведут в дождливые трущобы Ист-Сайда. Найди улику банды Черного Туза и выходи к джаз-клубу».",
+        outroSpeaker: "ДЕТЕКТИВ:",
+        outroText: "«Переулок зачищен. В кармане стрелка нашелся спичечный коробок клуба „Серебряная Пуля“. Пора наведаться туда».",
+        clueText: "УЛИКА №1: Спичечный коробок клуба «Серебряная Пуля» с печатью Черного Туза.",
+        start: { x: 1.5, y: 1.5, dir: 0 },
+        enemies: [
+            { x: 4.5, y: 1.5, hp: 2, type: 'thug' },
+            { x: 6.5, y: 4.5, hp: 2, type: 'thug' },
+            { x: 3.5, y: 7.5, hp: 3, type: 'enforcer' },
+            { x: 8.5, y: 7.5, hp: 3, type: 'enforcer' }
+        ],
+        rawMap: [
+            "111111111111", "100000100041", "101110101101", "101300001501",
+            "101011101001", "100000100001", "111100111101", "140000000001",
+            "101111101121", "111111111111"
+        ]
+    },
+    {
+        title: "ГЛАВА II: ДЖАЗ-КЛУБ «СЕРЕБРЯНАЯ ПУЛЯ»",
+        theme: "club", // Обои в полоску ар-деко и паркет
+        ceilColor: "#242424", floorColor: "#404040", wallStyle: "stripes",
+        introSpeaker: "БАРМЕН СЭМ:",
+        introText: "«Тише, сыщик! Люди Туза сидят в VIP-зале. В кладовке за углом они спрятали автомат Томпсона — бери его, без него не прорваться».",
+        outroSpeaker: "ДЕТЕКТИВ:",
+        outroText: "«Музыка стихла. На столе бухгалтера лежала накладная: все золото отправили на Причал №4 в старых доках».",
+        clueText: "УЛИКА №2: Накладная на перевозку золотых ящиков на Причал №4.",
+        start: { x: 1.5, y: 1.5, dir: 0 },
+        enemies: [
+            { x: 5.5, y: 1.5, hp: 2, type: 'thug' },
+            { x: 5.5, y: 4.5, hp: 3, type: 'enforcer' },
+            { x: 2.5, y: 6.5, hp: 2, type: 'thug' },
+            { x: 8.5, y: 3.5, hp: 3, type: 'enforcer' },
+            { x: 9.5, y: 7.5, hp: 4, type: 'enforcer' }
+        ],
+        rawMap: [
+            "111111111111", "100000001031", "101101101001", "101601000001",
+            "100000001101", "111011100001", "100015001101", "101110000001",
+            "100000100021", "111111111111"
+        ]
+    },
+    {
+        title: "ГЛАВА III: СТАРЫЕ ДОКИ",
+        theme: "docks", // Деревянные портовые склады + густой туман
+        ceilColor: "#303030", floorColor: "#222222", wallStyle: "wood",
+        introSpeaker: "ПОРТОВЫЙ СМОТРИТЕЛЬ:",
+        introText: "«Контрабандисты перекрыли склады в тумане! Пробейся через причал и найди судовой журнал».",
+        outroSpeaker: "ДЕТЕКТИВ:",
+        outroText: "«Журнал у меня — ящики отвезли в подпольную типографию в центре города».",
+        clueText: "УЛИКА №3: Судовой журнал с маршрутом в подпольную типографию.",
+        start: { x: 1.5, y: 5.5, dir: 0 },
+        enemies: [
+            { x: 4.5, y: 2.5, hp: 3, type: 'enforcer' },
+            { x: 4.5, y: 8.5, hp: 3, type: 'enforcer' },
+            { x: 7.5, y: 5.5, hp: 4, type: 'enforcer' },
+            { x: 9.5, y: 2.5, hp: 3, type: 'thug' },
+            { x: 9.5, y: 8.5, hp: 4, type: 'enforcer' }
+        ],
+        rawMap: [
+            "111111111111", "140010001031", "100010001001", "101000100001",
+            "101000101001", "100000001021", "101000101001", "101000100001",
+            "100010001051", "130010001041", "111111111111"
+        ]
+    },
+    {
+        title: "ГЛАВА IV: ПОДПОЛЬНАЯ ТИПОГРАФИЯ",
+        theme: "factory", // Бетонные плиты с заклепками и типографские прессы
+        ceilColor: "#1b1b1b", floorColor: "#333333", wallStyle: "industrial",
+        introSpeaker: "ДЕТЕКТИВ:",
+        introText: "«Синдикат печатает фальшивые банкноты! Нужно зачистить цех и забрать печатные матрицы».",
+        outroSpeaker: "ИНФОРМАТОР:",
+        outroText: "«Черный Туз грузит золото в бронепоезд в заброшенном депо. Спеши!»",
+        clueText: "УЛИКА №4: Фальшивая купюра и расписание бронепоезда в старом депо.",
+        start: { x: 1.5, y: 1.5, dir: 0 },
+        enemies: [
+            { x: 3.5, y: 3.5, hp: 3, type: 'enforcer' },
+            { x: 7.5, y: 1.5, hp: 3, type: 'enforcer' },
+            { x: 6.5, y: 5.5, hp: 4, type: 'enforcer' },
+            { x: 2.5, y: 8.5, hp: 3, type: 'thug' },
+            { x: 8.5, y: 8.5, hp: 4, type: 'enforcer' },
+            { x: 10.5, y: 4.5, hp: 5, type: 'enforcer' }
+        ],
+        rawMap: [
+            "111111111111", "100010000041", "101010111101", "101000000101",
+            "101110110001", "100000150101", "111011100101", "140000001101",
+            "100010003001", "111111111121"
+        ]
+    },
+    {
+        title: "ГЛАВА V: ЗАБРОШЕННОЕ ДЕПО",
+        theme: "depot", // Железные вагоны и шпалы
+        ceilColor: "#121212", floorColor: "#282828", wallStyle: "metal",
+        introSpeaker: "НАЧАЛЬНИК ОХРАНЫ:",
+        introText: "«Перекрыть перрон! Не выпускать сыщика живым!»",
+        outroSpeaker: "ДЕТЕКТИВ:",
+        outroText: "«Поезд остановлен, а ключ от лифта в пентхаус Черного Туза у меня в руках».",
+        clueText: "УЛИКА №5: Ключ-карта от лифта пентхауса Черного Туза.",
+        start: { x: 1.5, y: 1.5, dir: 0 },
+        enemies: [
+            { x: 4.5, y: 2.5, hp: 4, type: 'enforcer' },
+            { x: 8.5, y: 2.5, hp: 4, type: 'enforcer' },
+            { x: 2.5, y: 6.5, hp: 4, type: 'enforcer' },
+            { x: 6.5, y: 5.5, hp: 5, type: 'enforcer' },
+            { x: 9.5, y: 7.5, hp: 4, type: 'enforcer' },
+            { x: 10.5, y: 9.5, hp: 5, type: 'enforcer' }
+        ],
+        rawMap: [
+            "111111111111", "100000000031", "101110111101", "100000000001",
+            "111101110111", "140000500001", "101101111101", "100000000001",
+            "101111011101", "130000000021", "111111111111"
+        ]
+    },
+    {
+        title: "ГЛАВА VI: ПЕНТХАУС «ЧЕРНОГО ТУЗА»",
+        theme: "penthouse", // Роскошные мраморные колонны и шахматный пол
+        ceilColor: "#2b2b2b", floorColor: "#4a4a4a", wallStyle: "marble",
+        introSpeaker: "ЧЕРНЫЙ ТУЗ:",
+        introText: "«Ты упрямый, детектив! Но в моем пентхаусе тебя ждет конец!»",
+        outroSpeaker: "КОМИССАР О'МАЛЛИ:",
+        outroText: "«Черный Туз арестован, а золото возвращено в банк! Город спасен!»",
+        clueText: "УЛИКА №6: Признание Черного Туза и коды от главного сейфа.",
+        start: { x: 1.5, y: 5.5, dir: 0 },
+        enemies: [
+            { x: 4.5, y: 2.5, hp: 4, type: 'enforcer' },
+            { x: 4.5, y: 8.5, hp: 4, type: 'enforcer' },
+            { x: 7.5, y: 3.5, hp: 5, type: 'enforcer' },
+            { x: 7.5, y: 7.5, hp: 5, type: 'enforcer' },
+            { x: 10.5, y: 5.5, hp: 14, type: 'boss' }
+        ],
+        rawMap: [
+            "111111111111", "130000000041", "101100011001", "101000001001",
+            "100001000001", "100001005021", "100001000001", "101000001001",
+            "101100011001", "140000000031", "111111111111"
+        ]
+    }
+];
