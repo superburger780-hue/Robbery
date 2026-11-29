@@ -1,5 +1,6 @@
 window.addEventListener('DOMContentLoaded', () => {
     const CHAPTERS = window.CHAPTERS;
+    const Art = window.GameArt;
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
@@ -53,7 +54,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function save() {
         try {
-            localStorage.setItem('razboy_gh_v4', JSON.stringify({
+            localStorage.setItem('razboy_cards_v1', JSON.stringify({
                 ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp,
                 sc: p.score, ak: p.hasAK, am: p.ammo, cl: clues
             }));
@@ -62,7 +63,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function load() {
         try {
-            const raw = localStorage.getItem('razboy_gh_v4');
+            const raw = localStorage.getItem('razboy_cards_v1');
             return raw ? JSON.parse(raw) : null;
         } catch (e) { return null; }
     }
@@ -112,27 +113,21 @@ window.addEventListener('DOMContentLoaded', () => {
         p.shootT = 0; p.reloadT = 0; parts = new Array();
         ambushDone = false;
 
-        // Встроенная засада в Главе II (Бар), даже если data.js не обновился
         if (chIdx === 1) {
-            currentAmbush = c.barAmbush || {
+            currentAmbush = {
                 tableX: 4.5, tableY: 4.5,
-                speaker: "ДОН МАРКО И БОЕВИКИ МАФИИ:",
-                text: "«Смотрите, кто сел за наш столик! Думал, информатор придёт? Это мы тебя заказали! Парни, прикончите ищейку!»",
+                speaker: "КАРТОЧНАЯ МАФИЯ (КОРОЛЬ ТРЕФ):",
+                text: "«Смотрите, кто сел за наш столик! Ищейка решил сыграть с колодой Чёрного Туза? Ребята, продырявьте его!»",
                 enemies: [
                     { x: 6.8, y: 3.2, hp: 4, type: 'enforcer' },
                     { x: 7.2, y: 4.5, hp: 5, type: 'enforcer' },
                     { x: 6.8, y: 5.8, hp: 4, type: 'enforcer' }
                 ]
             };
-            // Расчищаем центр зала для столика, если загрузилась старая карта
-            for (let y = 2; y <= 6; y++) {
-                for (let x = 2; x <= 8; x++) {
-                    if (map[y] && map[y][x] === 1) map[y][x] = 0;
-                }
-            }
+            for (let y = 2; y <= 6; y++) for (let x = 2; x <= 8; x++) if (map[y] && map[y][x] === 1) map[y][x] = 0;
             p.x = 1.5; p.y = 4.5; p.dir = 0;
         } else {
-            currentAmbush = c.barAmbush || null;
+            currentAmbush = null;
         }
 
         if (chIdx > 1) p.hasAK = true;
@@ -145,7 +140,7 @@ window.addEventListener('DOMContentLoaded', () => {
         $('mobile-controls').classList.remove('hidden');
         $('hud-top').classList.remove('hidden');
         gameState = 'PLAYING';
-        toast(currentAmbush ? 'Подойдите к центральному столику!' : c.title);
+        toast(currentAmbush ? 'Подойдите к центральному столику в баре!' : c.title);
     }
 
     $('btn-new-game').onclick = () => {
@@ -322,7 +317,7 @@ window.addEventListener('DOMContentLoaded', () => {
         showScene('ЗАСАДА ЗА СТОЛИКОМ!', CHAPTERS[chIdx].title, amb.speaker, amb.text, 'ДОСТАТЬ АК-47 ИЗ-ПОД СТОЛА!', () => {
             p.hasAK = true; p.wpn = 'ak47'; p.magAK = 30; p.ammo += 60;
             hideScreens(); $('mobile-controls').classList.remove('hidden'); $('hud-top').classList.remove('hidden');
-            gameState = 'PLAYING'; playSound('reload'); toast('АК-47 В РУКАХ! РАССТРЕЛЯЙТЕ МАФИЮ!');
+            gameState = 'PLAYING'; playSound('reload'); toast('АК-47 В РУКАХ! РАССТРЕЛЯЙТЕ КАРТОЧНУЮ МАФИЮ!');
         });
     }
 
@@ -382,7 +377,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (--e.cd <= 0) {
                     e.cd = e.type === 'boss' ? 50 : 85;
                     p.hp -= e.type === 'boss' ? 18 : 11; dmgFlash = 10; playSound('hit');
-                    if (p.hp <= 0) { fireHold = false; gameState = 'END'; hideScreens(); $('end-title').textContent = 'ВЫ ПОДСТРЕЛЕНЫ'; $('end-text').textContent = 'Мафия оказалась быстрее!'; $('btn-retry').classList.remove('hidden'); $('screen-end').classList.remove('hidden'); }
+                    if (p.hp <= 0) { fireHold = false; gameState = 'END'; hideScreens(); $('end-title').textContent = 'ВЫ ПОДСТРЕЛЕНЫ'; $('end-text').textContent = 'Карточная мафия оказалась быстрее!'; $('btn-retry').classList.remove('hidden'); $('screen-end').classList.remove('hidden'); }
                 }
             }
         });
@@ -398,7 +393,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const fin = CHAPTERS[chIdx], next = chIdx + 1;
         if (next >= CHAPTERS.length) {
             showScene('ФИНАЛ', fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ', () => {
-                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_gh_v4');
+                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_cards_v1');
                 $('end-title').textContent = 'ДЕЛО ЗАКРЫТО!';
                 $('end-text').textContent = `Синдикат разгромлен! Улик: ${clues.length}/6. Счет: ${p.score}`;
                 $('btn-retry').classList.add('hidden'); $('screen-end').classList.remove('hidden');
@@ -409,76 +404,64 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // 3D-пропсы с объёмными гранями и тенями в стиле MOUSE
     function drawProp(sx, sy, sz, type) {
         const s = sz * 0.45;
         ctx.save(); ctx.translate(sx, sy);
         if (type === 'bar_table' || type === 'table') {
-            ctx.fillStyle = '#eee'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.ellipse(0, s * 0.35, s * 0.85, s * 0.28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, s * 0.98, s * 0.7, s * 0.2, 0, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#111'; ctx.fillRect(-s * 0.12, s * 0.35, s * 0.24, s * 0.65);
+            ctx.fillStyle = '#222'; ctx.beginPath(); ctx.ellipse(0, s * 0.42, s * 0.85, s * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f2f2f2'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.ellipse(0, s * 0.34, s * 0.85, s * 0.28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             if (type === 'bar_table' && !ambushDone) {
-                ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.max(11, Math.floor(s * 0.32))}px Courier New`;
-                ctx.textAlign = 'center'; ctx.fillText('СЕСТЬ ЗА СТОЛ', 0, -s * 0.2);
+                ctx.fillStyle = '#000'; ctx.fillRect(-s * 0.95, -s * 0.48, s * 1.9, s * 0.36);
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(-s * 0.95, -s * 0.48, s * 1.9, s * 0.36);
+                ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.max(10, Math.floor(s * 0.25))}px Courier New`;
+                ctx.textAlign = 'center'; ctx.fillText('СЕСТЬ ЗА СТОЛ', 0, -s * 0.24);
             }
         } else if (type === 'bar_counter') {
-            ctx.fillStyle = '#181818'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+            ctx.fillStyle = '#181818'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
             ctx.fillRect(-s * 0.9, s * 0.1, s * 1.8, s * 0.9); ctx.strokeRect(-s * 0.9, s * 0.1, s * 1.8, s * 0.9);
-            ctx.fillStyle = '#ddd'; ctx.fillRect(-s * 0.5, -s * 0.2, s * 0.15, s * 0.3); ctx.fillRect(s * 0.3, -s * 0.25, s * 0.15, s * 0.35);
+            ctx.fillStyle = '#ccc'; ctx.fillRect(-s * 0.95, s * 0.04, s * 1.9, s * 0.1);
+            ctx.fillStyle = '#fff'; ctx.fillRect(-s * 0.5, -s * 0.22, s * 0.15, s * 0.26); ctx.fillRect(s * 0.3, -s * 0.28, s * 0.15, s * 0.32);
         } else if (type === 'bass') {
-            ctx.fillStyle = '#444'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+            ctx.fillStyle = '#333'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
             ctx.beginPath(); ctx.ellipse(0, s * 0.4, s * 0.38, s * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.fillRect(-s * 0.06, -s * 0.6, s * 0.12, s * 0.7);
+            ctx.fillRect(-s * 0.06, -s * 0.65, s * 0.12, s * 0.75);
         } else if (type === 'lamp') {
+            ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.moveTo(0, -s * 0.8); ctx.lineTo(-s * 0.9, s); ctx.lineTo(s * 0.9, s); ctx.fill();
             ctx.fillStyle = '#111'; ctx.fillRect(-s * 0.06, -s * 0.8, s * 0.12, s * 1.8);
-            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -s * 0.8, s * 0.25, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -s * 0.8, s * 0.24, 0, Math.PI * 2); ctx.fill();
         } else if (type === 'trash' || type === 'crate') {
-            ctx.fillStyle = '#2a2a2a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-            ctx.fillRect(-s * 0.55, s * 0.15, s * 1.1, s * 0.85); ctx.strokeRect(-s * 0.55, s * 0.15, s * 1.1, s * 0.85);
-            ctx.beginPath(); ctx.moveTo(-s * 0.55, s * 0.15); ctx.lineTo(s * 0.55, s); ctx.stroke();
+            // 3D-изометрия ящика с боковой гранью
+            ctx.fillStyle = '#3a3a3a'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5;
+            ctx.fillRect(-s * 0.6, s * 0.15, s * 0.9, s * 0.85); ctx.strokeRect(-s * 0.6, s * 0.15, s * 0.9, s * 0.85);
+            ctx.fillStyle = '#1f1f1f';
+            ctx.beginPath(); ctx.moveTo(s * 0.3, s * 0.15); ctx.lineTo(s * 0.65, 0); ctx.lineTo(s * 0.65, s * 0.82); ctx.lineTo(s * 0.3, s); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#555';
+            ctx.beginPath(); ctx.moveTo(-s * 0.6, s * 0.15); ctx.lineTo(-s * 0.25, 0); ctx.lineTo(s * 0.65, 0); ctx.lineTo(s * 0.3, s * 0.15); ctx.closePath(); ctx.fill(); ctx.stroke();
         } else if (type === 'clock') {
-            ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.arc(0, -s * 0.4, s * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(0, -s * 0.4); ctx.lineTo(0, -s * 0.7); ctx.moveTo(0, -s * 0.4); ctx.lineTo(s * 0.25, -s * 0.4); ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(0, -s * 0.4, s * 0.46, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, -s * 0.4); ctx.lineTo(0, -s * 0.72); ctx.moveTo(0, -s * 0.4); ctx.lineTo(s * 0.26, -s * 0.4); ctx.stroke();
         } else if (type === 'bench') {
             ctx.fillStyle = '#222'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
             ctx.fillRect(-s * 0.9, s * 0.45, s * 1.8, s * 0.35); ctx.strokeRect(-s * 0.9, s * 0.45, s * 1.8, s * 0.35);
         } else if (type === 'pillar') {
             ctx.fillStyle = '#ddd'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
             ctx.fillRect(-s * 0.32, -s, s * 0.64, s * 2); ctx.strokeRect(-s * 0.32, -s, s * 0.64, s * 2);
+            ctx.fillStyle = '#888'; ctx.fillRect(s * 0.12, -s, s * 0.2, s * 2);
         }
-        ctx.restore();
-    }
-
-    function drawEnemy(sx, sy, sz, e) {
-        const dead = !e.alive && e.deadT > 0, dp = dead ? (25 - e.deadT) / 25 : 0;
-        const b = dead ? -dp * sz * 0.6 : Math.sin(e.bob) * sz * 0.05, sc = e.type === 'boss' ? 1.25 : 1;
-        const w = sz * 0.52 * sc, h = sz * 0.85 * sc, dk = e.flash ? '#fff' : '#111', lt = e.flash ? '#000' : '#eee';
-        ctx.save(); ctx.translate(sx, sy + b);
-        if (dead) { ctx.rotate(dp * Math.PI * 2); ctx.globalAlpha = 1 - dp; }
-        const leg = Math.sin(e.bob) * w * 0.08;
-        ctx.strokeStyle = dk; ctx.lineWidth = Math.max(3, w * 0.13); ctx.beginPath();
-        ctx.moveTo(-w * 0.16, h * 0.35); ctx.quadraticCurveTo(-w * 0.25 + leg, h * 0.45, -w * 0.2, h * 0.56);
-        ctx.moveTo(w * 0.16, h * 0.35); ctx.quadraticCurveTo(w * 0.25 - leg, h * 0.45, w * 0.2, h * 0.56); ctx.stroke();
-        ctx.fillStyle = dk; ctx.beginPath(); ctx.moveTo(-w * 0.42, -h * 0.02); ctx.lineTo(w * 0.42, -h * 0.02); ctx.lineTo(w * 0.55, h * 0.42); ctx.lineTo(-w * 0.55, h * 0.42); ctx.fill();
-        ctx.fillStyle = lt; ctx.beginPath(); ctx.moveTo(-w * 0.14, -h * 0.02); ctx.lineTo(w * 0.14, -h * 0.02); ctx.lineTo(0, h * 0.18); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(w * 0.42, h * 0.14, w * 0.12, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#000'; ctx.fillRect(w * 0.35, h * 0.08, w * 0.26, h * 0.06);
-        ctx.fillStyle = dk; ctx.beginPath(); ctx.arc(-w * 0.28, -h * 0.34, w * 0.15, 0, Math.PI * 2); ctx.arc(w * 0.28, -h * 0.34, w * 0.15, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = lt; ctx.beginPath(); ctx.arc(0, -h * 0.18, w * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke();
-        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(-w * 0.11, -h * 0.21, w * 0.075, 0.25, Math.PI * 1.75); ctx.lineTo(-w * 0.11, -h * 0.21); ctx.fill();
-        ctx.beginPath(); ctx.arc(w * 0.11, -h * 0.21, w * 0.075, 0.25, Math.PI * 1.75); ctx.lineTo(w * 0.11, -h * 0.21); ctx.fill();
-        ctx.fillStyle = dk; ctx.beginPath(); ctx.ellipse(0, -h * 0.33, w * 0.56, h * 0.045, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillRect(-w * 0.32, -h * 0.52, w * 0.64, h * 0.19); ctx.fillStyle = lt; ctx.fillRect(-w * 0.32, -h * 0.39, w * 0.64, h * 0.035);
-        if (e.type === 'boss' && e.alive) { ctx.fillStyle = '#000'; ctx.fillRect(-w * 0.5, -h * 0.66, w, 8); ctx.fillStyle = '#fff'; ctx.fillRect(-w * 0.48, -h * 0.65, w * 0.96 * (e.hp / e.maxHp), 6); }
         ctx.restore();
     }
 
     function drawItem(sx, sy, sz, t) {
         const s = sz * 0.28;
         ctx.save(); ctx.translate(sx, sy + sz * 0.22 + Math.sin(tick * 0.08) * sz * 0.03);
-        if (t === 3) { ctx.fillStyle = '#fff'; ctx.fillRect(-s, -s, s * 2, s * 2); ctx.fillStyle = '#111'; ctx.fillRect(-s * 0.2, -s * 0.65, s * 0.4, s * 1.3); ctx.fillRect(-s * 0.65, -s * 0.2, s * 1.3, s * 0.4); }
+        if (t === 3) { ctx.fillStyle = '#fff'; ctx.fillRect(-s, -s, s * 2, s * 2); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(-s, -s, s * 2, s * 2); ctx.fillStyle = '#111'; ctx.fillRect(-s * 0.2, -s * 0.65, s * 0.4, s * 1.3); ctx.fillRect(-s * 0.65, -s * 0.2, s * 1.3, s * 0.4); }
         else if (t === 4) { ctx.fillStyle = '#222'; ctx.fillRect(-s * 0.8, -s * 0.6, s * 1.6, s * 1.2); ctx.fillStyle = '#fff'; ctx.fillRect(-s * 0.4, -s * 0.3, s * 0.25, s * 0.6); ctx.fillRect(s * 0.15, -s * 0.3, s * 0.25, s * 0.6); }
-        else if (t === 5) { ctx.fillStyle = '#f5f5f5'; ctx.fillRect(-s * 0.9, -s * 0.7, s * 1.8, s * 1.4); ctx.fillStyle = '#000'; ctx.fillRect(-s * 0.6, -s * 0.3, s * 1.2, s * 0.15); }
+        else if (t === 5) { ctx.fillStyle = '#f5f5f5'; ctx.fillRect(-s * 0.9, -s * 0.7, s * 1.8, s * 1.4); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(-s * 0.9, -s * 0.7, s * 1.8, s * 1.4); ctx.fillStyle = '#000'; ctx.fillRect(-s * 0.6, -s * 0.3, s * 1.2, s * 0.15); }
         else if (t === 2) { ctx.fillStyle = '#fff'; ctx.fillRect(-s * 1.3, -s * 1.6, s * 2.6, s * 1.1); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(-s * 1.3, -s * 1.6, s * 2.6, s * 1.1); ctx.fillStyle = '#000'; ctx.font = `bold ${Math.max(10, Math.floor(s * 0.55))}px Courier New`; ctx.textAlign = 'center'; ctx.fillText('ВЫХОД', 0, -s * 0.9); }
         ctx.restore();
     }
@@ -526,10 +509,12 @@ window.addEventListener('DOMContentLoaded', () => {
     function render() {
         if (gameState !== 'PLAYING') return;
         const ch = CHAPTERS[chIdx], zBuf = new Array(W);
+        const wallTex = Art ? Art.getWallTex(ch.wallStyle) : null;
+
         ctx.fillStyle = ch.ceilColor || '#1c1c1c'; ctx.fillRect(0, 0, W, H / 2);
         ctx.fillStyle = ch.floorColor || '#333333'; ctx.fillRect(0, H / 2, W, H / 2);
 
-        if (ch.hasRails) {
+        if (ch.hasRails || chIdx === 4) {
             ctx.fillStyle = '#141414';
             for (let ry = H * 0.56; ry < H; ry += 28) ctx.fillRect(W * 0.25, ry, W * 0.5, 8);
             ctx.strokeStyle = '#888'; ctx.lineWidth = 4;
@@ -539,25 +524,27 @@ window.addEventListener('DOMContentLoaded', () => {
 
         for (let x = 0; x < W; x++) {
             const ra = (p.dir - p.fov / 2) + (x / W) * p.fov, ex = Math.cos(ra), ey = Math.sin(ra);
-            let d = 0, hit = false, sb = 0;
+            let d = 0, hit = false, texX = 0;
             while (!hit && d < 16) {
                 d += 0.04;
                 const tx = Math.floor(p.x + ex * d), ty = Math.floor(p.y + ey * d);
                 if (!map[ty] || map[ty][tx] === undefined) { hit = true; d = 16; }
                 else if (map[ty][tx] === 1) {
                     hit = true;
-                    const hx = p.x + ex * d, hy = p.y + ey * d, u = (hx + hy) * 8, ix = Math.floor(hx * 8), iy = Math.floor(hy * 8);
-                    sb = ch.wallStyle === 'alley' ? ((ix + iy) % 2 ? 140 : 185)
-                       : ch.wallStyle === 'club' ? (Math.floor(u * 1.5) % 2 ? 130 : 210)
-                       : ch.wallStyle === 'docks' ? (Math.floor(u * 2) % 3 ? 175 : 125)
-                       : ch.wallStyle === 'station' ? (Math.floor(u) % 3 === 0 ? 110 : 195)
-                       : ch.wallStyle === 'industrial' ? (Math.floor(u) % 4 ? 185 : 125)
-                       : ((ix * 3 + iy) % 5 ? 215 : 160);
+                    const hx = p.x + ex * d, hy = p.y + ey * d;
+                    texX = Math.floor(((hx + hy) % 1) * 64);
                 }
             }
             const cd = d * Math.cos(ra - p.dir); zBuf[x] = cd;
-            const wh = H / cd, ceil = (H - wh) / 2, sh = Math.max(18, sb - cd * 14);
-            ctx.fillStyle = `rgb(${sh},${sh},${sh})`; ctx.fillRect(x, ceil, 1, wh);
+            const wh = H / cd, ceil = (H - wh) / 2;
+            if (wallTex) {
+                ctx.drawImage(wallTex, texX, 0, 1, 64, x, ceil, 1, wh);
+                ctx.fillStyle = `rgba(0,0,0,${Math.min(0.85, cd * 0.065)})`;
+                ctx.fillRect(x, ceil, 1, wh);
+            } else {
+                const sh = Math.max(18, 175 - cd * 14);
+                ctx.fillStyle = `rgb(${sh},${sh},${sh})`; ctx.fillRect(x, ceil, 1, wh);
+            }
             ctx.fillStyle = '#000'; ctx.fillRect(x, ceil, 1, 3); ctx.fillRect(x, ceil + wh - 3, 1, 3);
         }
 
@@ -578,7 +565,7 @@ window.addEventListener('DOMContentLoaded', () => {
             if (Math.abs(a) < p.fov * 0.75) {
                 const sx = (0.5 + a / p.fov) * W, col = Math.floor(sx);
                 if (col >= 0 && col < W && zBuf[col] > s.d) {
-                    if (s.t === 'e') drawEnemy(sx, H / 2, H / s.d, s.o);
+                    if (s.t === 'e' && Art) Art.drawCardEnemy(ctx, sx, H / 2, H / s.d, s.o);
                     else if (s.t === 'p') drawProp(sx, H / 2, H / s.d, s.pt);
                     else drawItem(sx, H / 2, H / s.d, s.it);
                 }
@@ -592,7 +579,10 @@ window.addEventListener('DOMContentLoaded', () => {
 
         drawWeapon();
 
+        // Зерно плёнки и дождь
         if (ch.theme === 'alley' || ch.theme === 'docks') { ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1; for (let i = 0; i < 20; i++) { const rx = Math.random() * W, ry = Math.random() * H; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 16); ctx.stroke(); } }
+        for (let i = 0; i < 14; i++) { ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.28)'; ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+
         if (toastTime > 0) { ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(W / 2 - 210, 48, 420, 28); ctx.strokeStyle = '#fff'; ctx.strokeRect(W / 2 - 210, 48, 420, 28); ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Courier New"'; ctx.textAlign = 'center'; ctx.fillText(toastMsg, W / 2, 66); ctx.textAlign = 'left'; }
         if (dmgFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${dmgFlash * 0.05})`; ctx.fillRect(0, 0, W, H); }
     }
