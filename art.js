@@ -1,0 +1,214 @@
+window.GameArt = (function () {
+    function inkLine(g, x1, y1, x2, y2, w) {
+        g.strokeStyle = '#0d0d0d';
+        g.lineWidth = w || 2;
+        g.beginPath();
+        g.moveTo(x1, y1);
+        const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * 2.5;
+        const my = (y1 + y2) / 2 + (Math.random() - 0.5) * 2.5;
+        g.quadraticCurveTo(mx, my, x2, y2);
+        g.stroke();
+    }
+
+    const TEX = {};
+    function getWallTex(style, variant) {
+        const key = (style || 'alley') + '_' + variant;
+        if (TEX[key]) return TEX[key];
+        const isStreet = (style === 'alley' || style === 'docks');
+        const S = 128, TH = isStreet ? 256 : 128;
+        const c = document.createElement('canvas');
+        c.width = S; c.height = TH;
+        const g = c.getContext('2d');
+
+        g.fillStyle = '#cfcfcf';
+        g.fillRect(0, 0, S, TH);
+
+        if (style === 'alley') {
+            g.fillStyle = '#8e8e8e';
+            g.fillRect(0, 0, S, TH);
+            for (let y = 0; y < TH; y += 16) {
+                inkLine(g, 0, y, S, y, 2);
+                const off = (y / 16) % 2 ? 16 : 0;
+                for (let x = off; x < S; x += 32) {
+                    inkLine(g, x, y, x, y + 16, 1.8);
+                    if ((x + y) % 64 === 0) {
+                        g.fillStyle = '#555';
+                        g.fillRect(x + 2, y + 2, 28, 12);
+                    }
+                }
+            }
+            g.fillStyle = '#222'; g.fillRect(0, 0, S, 12);
+            inkLine(g, 0, 12, S, 12, 4);
+            inkLine(g, 0, 128, S, 128, 3.5);
+            inkLine(g, 0, 192, S, 192, 3.5);
+
+            const floors = new Array(24, 78, 138);
+            for (let f = 0; f < floors.length; f++) {
+                const wy = floors[f];
+                for (let wx = 18; wx <= 78; wx += 54) {
+                    const lit = ((wx + wy + variant * 31) % 3 !== 0);
+                    g.fillStyle = '#111'; g.fillRect(wx - 3, wy - 3, 38, 42);
+                    g.fillStyle = lit ? '#f5f5f5' : '#2a2a2a';
+                    g.fillRect(wx, wy, 32, 36);
+                    inkLine(g, wx + 16, wy, wx + 16, wy + 36, 2.5);
+                    inkLine(g, wx, wy + 18, wx + 32, wy + 18, 2.5);
+                    g.fillStyle = '#181818'; g.fillRect(wx - 5, wy + 36, 42, 5);
+                }
+            }
+            if (variant === 1) {
+                g.fillStyle = '#141414'; g.fillRect(36, 198, 56, 58);
+                g.fillStyle = '#e5e5e5'; g.fillRect(42, 204, 44, 34);
+                inkLine(g, 64, 204, 64, 238, 2.5);
+            } else {
+                g.strokeStyle = '#111'; g.lineWidth = 3;
+                g.strokeRect(10, 20, 24, 210);
+                for (let ly = 30; ly < 225; ly += 14) inkLine(g, 10, ly, 34, ly, 2);
+            }
+        } else if (style === 'docks') {
+            g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, S, TH);
+            for (let x = 0; x < S; x += 21) {
+                g.fillStyle = (x / 21) % 2 ? '#858585' : '#adadad';
+                g.fillRect(x, 0, 21, TH);
+                inkLine(g, x, 0, x, TH, 2.5);
+            }
+            g.fillStyle = '#1c1c1c'; g.fillRect(0, 0, S, 14);
+            inkLine(g, 0, 128, S, 128, 4);
+            const wyList = new Array(26, 76, 142);
+            for (let i = 0; i < wyList.length; i++) {
+                const wy = wyList[i];
+                g.fillStyle = '#111'; g.fillRect(22, wy, 84, 36);
+                g.fillStyle = i === 1 ? '#efefef' : '#333';
+                g.fillRect(26, wy + 4, 76, 28);
+                inkLine(g, 52, wy + 4, 52, wy + 32, 2);
+                inkLine(g, 78, wy + 4, 78, wy + 32, 2);
+            }
+        } else if (style === 'club') {
+            g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, S, 76);
+            for (let x = 0; x < S; x += 16) {
+                g.fillStyle = x % 32 === 0 ? '#b0b0b0' : '#e4e4e4';
+                g.fillRect(x, 0, 16, 76);
+                inkLine(g, x, 0, x, 76, 1.5);
+            }
+            g.fillStyle = '#4a4a4a'; g.fillRect(0, 76, S, 52);
+            inkLine(g, 0, 76, S, 76, 4);
+            for (let x = 8; x < S; x += 32) {
+                g.strokeStyle = '#111'; g.lineWidth = 2.5;
+                g.strokeRect(x, 84, 24, 36);
+                g.strokeRect(x + 4, 88, 16, 28);
+            }
+            if (variant === 1) {
+                g.fillStyle = '#111'; g.fillRect(38, 16, 52, 46);
+                g.fillStyle = '#fff'; g.fillRect(43, 21, 42, 36);
+                g.fillStyle = '#111'; g.font = 'bold 24px Courier New'; g.textAlign = 'center';
+                g.fillText('♠', 64, 47);
+            }
+        } else if (style === 'station') {
+            g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, S, S);
+            g.fillStyle = '#444'; g.fillRect(0, 92, S, 36);
+            inkLine(g, 0, 92, S, 92, 3.5);
+            g.fillStyle = '#1a1a1a';
+            g.beginPath(); g.arc(64, 44, 34, Math.PI, 0); g.lineTo(98, 86); g.lineTo(30, 86); g.closePath(); g.fill();
+            g.fillStyle = '#f4f4f4';
+            g.beginPath(); g.arc(64, 44, 29, Math.PI, 0); g.lineTo(93, 82); g.lineTo(35, 82); g.closePath(); g.fill();
+            inkLine(g, 64, 15, 64, 82, 2.5); inkLine(g, 35, 48, 93, 48, 2.5);
+        } else if (style === 'industrial') {
+            g.fillStyle = '#8c8c8c'; g.fillRect(0, 0, S, S);
+            inkLine(g, 0, 64, S, 64, 3); inkLine(g, 64, 0, 64, S, 3);
+            g.fillStyle = '#111';
+            for (let rx = 10; rx < S; rx += 22) {
+                g.beginPath(); g.arc(rx, 8, 2.2, 0, Math.PI * 2); g.arc(rx, 56, 2.2, 0, Math.PI * 2);
+                g.arc(rx, 72, 2.2, 0, Math.PI * 2); g.arc(rx, 120, 2.2, 0, Math.PI * 2); g.fill();
+            }
+            if (variant === 1) {
+                g.fillStyle = '#333'; g.fillRect(18, 0, 14, S);
+                inkLine(g, 18, 0, 18, S, 2.5); inkLine(g, 32, 0, 32, S, 2.5);
+            }
+        } else {
+            g.fillStyle = '#ededed'; g.fillRect(0, 0, S, S);
+            g.strokeStyle = '#777'; g.lineWidth = 1.8;
+            g.beginPath(); g.moveTo(0, 20); g.bezierCurveTo(40, 10, 70, 60, 128, 45); g.stroke();
+            g.beginPath(); g.moveTo(20, 128); g.bezierCurveTo(55, 80, 90, 95, 115, 0); g.stroke();
+            inkLine(g, 0, 14, S, 14, 3); inkLine(g, 0, 112, S, 112, 3);
+        }
+
+        for (let i = 0; i < (isStreet ? 280 : 160); i++) {
+            g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.22)';
+            g.fillRect(Math.random() * S, Math.random() * TH, 1.5, 1.5);
+        }
+        TEX[key] = c;
+        return c;
+    }
+
+    function drawCardEnemy(ctx, sx, sy, sz, e) {
+        const dead = !e.alive && e.deadT > 0, dp = dead ? (25 - e.deadT) / 25 : 0;
+        const b = dead ? -dp * sz * 0.6 : Math.sin(e.bob) * sz * 0.05;
+        const sc = e.type === 'boss' ? 1.25 : 1.0;
+        const cw = sz * 0.46 * sc, ch = sz * 0.68 * sc;
+
+        ctx.save(); ctx.translate(sx, sy + b);
+        if (dead) { ctx.rotate(dp * Math.PI * 2); ctx.globalAlpha = 1 - dp; }
+
+        const leg = Math.sin(e.bob) * cw * 0.12;
+        const ink = e.flash ? '#fff' : '#111';
+        const paper = e.flash ? '#111' : '#f4f4f4';
+
+        ctx.strokeStyle = ink; ctx.lineWidth = Math.max(3, cw * 0.09); ctx.beginPath();
+        ctx.moveTo(-cw * 0.22, ch * 0.42); ctx.quadraticCurveTo(-cw * 0.3 + leg, ch * 0.58, -cw * 0.25, ch * 0.72);
+        ctx.moveTo(cw * 0.22, ch * 0.42); ctx.quadraticCurveTo(cw * 0.3 - leg, ch * 0.58, cw * 0.25, ch * 0.72);
+        ctx.stroke();
+
+        ctx.fillStyle = ink; ctx.beginPath();
+        ctx.ellipse(-cw * 0.28, ch * 0.73, cw * 0.16, ch * 0.05, 0, 0, Math.PI * 2);
+        ctx.ellipse(cw * 0.28, ch * 0.73, cw * 0.16, ch * 0.05, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = paper; ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2, cw * 0.05);
+        ctx.fillRect(-cw / 2, -ch * 0.38, cw, ch * 0.82);
+        ctx.strokeRect(-cw / 2, -ch * 0.38, cw, ch * 0.82);
+
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-cw * 0.42, -ch * 0.31, cw * 0.84, ch * 0.68);
+
+        const rank = e.type === 'boss' ? 'A♠' : (e.type === 'enforcer' ? 'K♣' : 'J♠');
+        ctx.fillStyle = ink;
+        ctx.font = `bold ${Math.max(10, Math.floor(cw * 0.22))}px Courier New`;
+        ctx.textAlign = 'left';
+        ctx.fillText(rank, -cw * 0.4, -ch * 0.16);
+
+        ctx.beginPath();
+        ctx.arc(-cw * 0.13, -ch * 0.04, cw * 0.09, 0.3, Math.PI * 1.7); ctx.lineTo(-cw * 0.13, -ch * 0.04); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cw * 0.13, -ch * 0.04, cw * 0.09, 0.3, Math.PI * 1.7); ctx.lineTo(cw * 0.13, -ch * 0.04); ctx.fill();
+
+        ctx.lineWidth = Math.max(2, cw * 0.04);
+        ctx.beginPath();
+        ctx.moveTo(-cw * 0.24, -ch * 0.13); ctx.lineTo(-cw * 0.04, -ch * 0.09);
+        ctx.moveTo(cw * 0.24, -ch * 0.13); ctx.lineTo(cw * 0.04, -ch * 0.09);
+        ctx.arc(0, ch * 0.08, cw * 0.18, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+
+        ctx.font = `bold ${Math.max(14, Math.floor(cw * 0.42))}px Courier New`;
+        ctx.textAlign = 'center';
+        ctx.fillText(e.type === 'boss' ? '♠' : '♣', 0, ch * 0.32);
+
+        ctx.fillStyle = ink;
+        ctx.beginPath(); ctx.ellipse(0, -ch * 0.4, cw * 0.58, ch * 0.05, -0.08, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(-cw * 0.34, -ch * 0.58, cw * 0.68, ch * 0.18);
+        ctx.fillStyle = paper; ctx.fillRect(-cw * 0.34, -ch * 0.46, cw * 0.68, ch * 0.035);
+
+        ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2.5, cw * 0.07);
+        ctx.beginPath(); ctx.moveTo(cw * 0.46, ch * 0.05); ctx.quadraticCurveTo(cw * 0.68, ch * 0.15, cw * 0.62, ch * 0.22); ctx.stroke();
+
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cw * 0.62, ch * 0.22, cw * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#000'; ctx.fillRect(cw * 0.56, ch * 0.16, cw * 0.28, ch * 0.06);
+
+        if (e.type === 'boss' && e.alive) {
+            ctx.fillStyle = '#000'; ctx.fillRect(-cw * 0.55, -ch * 0.72, cw * 1.1, 8);
+            ctx.fillStyle = '#fff'; ctx.fillRect(-cw * 0.52, -ch * 0.71, cw * 1.04 * (e.hp / e.maxHp), 6);
+        }
+        ctx.restore();
+    }
+
+    return { getWallTex, drawCardEnemy };
+})();
