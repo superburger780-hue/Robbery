@@ -1,4 +1,5 @@
-window.onload = function () {
+window.addEventListener('DOMContentLoaded', function () {
+    const CHAPTERS = window.GAME_CHAPTERS;
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const W = canvas.width;
@@ -17,165 +18,44 @@ window.onload = function () {
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         const now = audioCtx.currentTime;
+
         if (type === 'revolver') {
-            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(190, now);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(190, now);
             osc.frequency.exponentialRampToValueAtTime(28, now + 0.18);
-            gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
             osc.start(now); osc.stop(now + 0.18);
         } else if (type === 'tommy') {
-            osc.type = 'square'; osc.frequency.setValueAtTime(245, now);
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(245, now);
             osc.frequency.exponentialRampToValueAtTime(45, now + 0.08);
-            gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
             osc.start(now); osc.stop(now + 0.08);
         } else if (type === 'pickup' || type === 'reload') {
-            osc.type = 'sine'; osc.frequency.setValueAtTime(520, now);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
             osc.frequency.setValueAtTime(760, now + 0.08);
-            gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.18);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.18);
             osc.start(now); osc.stop(now + 0.18);
         } else if (type === 'hit') {
-            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(95, now);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(95, now);
             osc.frequency.linearRampToValueAtTime(40, now + 0.14);
-            gain.gain.setValueAtTime(0.28, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.14);
+            gain.gain.setValueAtTime(0.28, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.14);
             osc.start(now); osc.stop(now + 0.14);
         }
     }
 
-    const CHAPTERS = [
-        {
-            title: "ГЛАВА I: ПЕРЕУЛОК СВИНЦОВЫХ ТЕНЕЙ",
-            introSpeaker: "КОМИССАР О'МАЛЛИ:",
-            introText: "«Час назад из хранилища банка вынесли все золото. Следы ведут в Ист-Сайд. Найди улику банды Черного Туза и доберись до выхода в клуб».",
-            outroSpeaker: "ДЕТЕКТИВ:",
-            outroText: "«Переулок зачищен. В кармане стрелка нашелся спичечный коробок клуба „Серебряная Пуля". Едем туда».",
-            clueText: "УЛИКА №1: Спичечный коробок клуба «Серебряная Пуля» с печатью Черного Туза.",
-            start: { x: 1.5, y: 1.5, dir: 0 },
-            enemies: [
-                { x: 4.5, y: 1.5, hp: 2, type: 'thug' },
-                { x: 6.5, y: 4.5, hp: 2, type: 'thug' },
-                { x: 3.5, y: 7.5, hp: 3, type: 'enforcer' },
-                { x: 8.5, y: 7.5, hp: 3, type: 'enforcer' }
-            ],
-            rawMap: [
-                "111111111111", "100000100041", "101110101101", "101300001501",
-                "101011101001", "100000100001", "111100111101", "140000000001",
-                "101111101121", "111111111111"
-            ]
-        },
-        {
-            title: "ГЛАВА II: КЛУБ «СЕРЕБРЯНАЯ ПУЛЯ»",
-            introSpeaker: "БАРМЕН СЭМ:",
-            introText: "«Люди Туза в VIP-зале! В кладовке за углом они оставили автомат Томпсона -- бери его, пригодится».",
-            outroSpeaker: "ДЕТЕКТИВ:",
-            outroText: "«На столе бухгалтера лежала накладная: все золото отправили на Причал №4 в старых доках».",
-            clueText: "УЛИКА №2: Накладная на перевозку золотых ящиков на Причал №4.",
-            start: { x: 1.5, y: 1.5, dir: 0 },
-            enemies: [
-                { x: 5.5, y: 1.5, hp: 2, type: 'thug' },
-                { x: 5.5, y: 4.5, hp: 3, type: 'enforcer' },
-                { x: 2.5, y: 6.5, hp: 2, type: 'thug' },
-                { x: 8.5, y: 3.5, hp: 3, type: 'enforcer' },
-                { x: 9.5, y: 7.5, hp: 4, type: 'enforcer' }
-            ],
-            rawMap: [
-                "111111111111", "100000001031", "101101101001", "101601000001",
-                "100000001101", "111011100001", "100015001101", "101110000001",
-                "100000100021", "111111111111"
-            ]
-        },
-        {
-            title: "ГЛАВА III: СТАРЫЕ ДОКИ",
-            introSpeaker: "ПОРТОВЫЙ СМОТРИТЕЛЬ:",
-            introText: "«Контрабандисты перекрыли склады! Пробейся через причал и найди судовой журнал».",
-            outroSpeaker: "ДЕТЕКТИВ:",
-            outroText: "«Журнал у меня -- ящики отвезли в подпольную типографию в центре города».",
-            clueText: "УЛИКА №3: Судовой журнал с маршрутом в подпольную типографию.",
-            start: { x: 1.5, y: 5.5, dir: 0 },
-            enemies: [
-                { x: 4.5, y: 2.5, hp: 3, type: 'enforcer' },
-                { x: 4.5, y: 8.5, hp: 3, type: 'enforcer' },
-                { x: 7.5, y: 5.5, hp: 4, type: 'enforcer' },
-                { x: 9.5, y: 2.5, hp: 3, type: 'thug' },
-                { x: 9.5, y: 8.5, hp: 4, type: 'enforcer' }
-            ],
-            rawMap: [
-                "111111111111", "140010001031", "100010001001", "101000100001",
-                "101000101001", "100000001021", "101000101001", "101000100001",
-                "100010001051", "130010001041", "111111111111"
-            ]
-        },
-        {
-            title: "ГЛАВА IV: ПОДПОЛЬНАЯ ТИПОГРАФИЯ",
-            introSpeaker: "ДЕТЕКТИВ:",
-            introText: "«Синдикат печатает фальшивые банкноты! Нужно зачистить цех и забрать печатные матрицы».",
-            outroSpeaker: "ИНФОРМАТОР:",
-            outroText: "«Черный Туз грузит золото в бронепоезд в заброшенном депо. Спеши!»",
-            clueText: "УЛИКА №4: Фальшивая купюра и расписание бронепоезда в старом депо.",
-            start: { x: 1.5, y: 1.5, dir: 0 },
-            enemies: [
-                { x: 3.5, y: 3.5, hp: 3, type: 'enforcer' },
-                { x: 7.5, y: 1.5, hp: 3, type: 'enforcer' },
-                { x: 6.5, y: 5.5, hp: 4, type: 'enforcer' },
-                { x: 2.5, y: 8.5, hp: 3, type: 'thug' },
-                { x: 8.5, y: 8.5, hp: 4, type: 'enforcer' },
-                { x: 10.5, y: 4.5, hp: 5, type: 'enforcer' }
-            ],
-            rawMap: [
-                "111111111111", "100010000041", "101010111101", "101000000101",
-                "101110110001", "100000150101", "111011100101", "140000001101",
-                "100010003001", "111111111121"
-            ]
-        },
-        {
-            title: "ГЛАВА V: ЗАБРОШЕННОЕ ДЕПО",
-            introSpeaker: "НАЧАЛЬНИК ОХРАНЫ:",
-            introText: "«Перекрыть перрон! Не выпускать сыщика живым!»",
-            outroSpeaker: "ДЕТЕКТИВ:",
-            outroText: "«Поезд остановлен, а ключ от лифта в пентхаус Черного Туза у меня в руках».",
-            clueText: "УЛИКА №5: Ключ-карта от лифта пентхауса Черного Туза.",
-            start: { x: 1.5, y: 1.5, dir: 0 },
-            enemies: [
-                { x: 4.5, y: 2.5, hp: 4, type: 'enforcer' },
-                { x: 8.5, y: 2.5, hp: 4, type: 'enforcer' },
-                { x: 2.5, y: 6.5, hp: 4, type: 'enforcer' },
-                { x: 6.5, y: 5.5, hp: 5, type: 'enforcer' },
-                { x: 9.5, y: 7.5, hp: 4, type: 'enforcer' },
-                { x: 10.5, y: 9.5, hp: 5, type: 'enforcer' }
-            ],
-            rawMap: [
-                "111111111111", "100000000031", "101110111101", "100000000001",
-                "111101110111", "140000500001", "101101111101", "100000000001",
-                "101111011101", "130000000021", "111111111111"
-            ]
-        },
-        {
-            title: "ГЛАВА VI: ПЕНТХАУС «ЧЕРНОГО ТУЗА»",
-            introSpeaker: "ЧЕРНЫЙ ТУЗ:",
-            introText: "«Ты упрямый, детектив! Но мои лучшие головорезы разберутся с тобой навсегда!»",
-            outroSpeaker: "КОМИССАР О'МАЛЛИ:",
-            outroText: "«Черный Туз арестован, а золото возвращено в банк! Город спасен!»",
-            clueText: "УЛИКА №6: Признание Черного Туза и коды от главного сейфа.",
-            start: { x: 1.5, y: 5.5, dir: 0 },
-            enemies: [
-                { x: 4.5, y: 2.5, hp: 4, type: 'enforcer' },
-                { x: 4.5, y: 8.5, hp: 4, type: 'enforcer' },
-                { x: 7.5, y: 3.5, hp: 5, type: 'enforcer' },
-                { x: 7.5, y: 7.5, hp: 5, type: 'enforcer' },
-                { x: 10.5, y: 5.5, hp: 12, type: 'boss' }
-            ],
-            rawMap: [
-                "111111111111", "130000000041", "101100011001", "101000001001",
-                "100001000001", "100001005021", "100001000001", "101000001001",
-                "101100011001", "140000000031", "111111111111"
-            ]
-        }
-    ];
-
     let gameState = 'MENU';
     let currentChapterIdx = 0;
     let unlockedChapter = 0;
-    let collectedClues = [];
-    let currentMap = [];
-    let enemies = [];
+    let collectedClues = new Array();
+    let currentMap = new Array();
+    let enemies = new Array();
     let damageFlash = 0;
     let statusMessage = '';
     let statusTimer = 0;
@@ -187,23 +67,32 @@ window.onload = function () {
         weapon: 'revolver', hasTommy: false, magRevolver: 6, magTommy: 30, reserveAmmo: 24
     };
 
-    function showToast(msg) { statusMessage = msg; statusTimer = 130; }
+    function showToast(msg) {
+        statusMessage = msg;
+        statusTimer = 130;
+    }
 
     function saveProgress() {
         try {
-            localStorage.setItem('razboy_save_v5', JSON.stringify({
-                chapter: currentChapterIdx, unlocked: Math.max(unlockedChapter, currentChapterIdx),
-                hp: player.hp, score: player.score, hasTommy: player.hasTommy,
-                reserveAmmo: player.reserveAmmo, clues: collectedClues
+            localStorage.setItem('razboy_save_v7', JSON.stringify({
+                chapter: currentChapterIdx,
+                unlocked: Math.max(unlockedChapter, currentChapterIdx),
+                hp: player.hp,
+                score: player.score,
+                hasTommy: player.hasTommy,
+                reserveAmmo: player.reserveAmmo,
+                clues: collectedClues
             }));
         } catch (e) {}
     }
 
     function loadProgress() {
         try {
-            const raw = localStorage.getItem('razboy_save_v5');
+            const raw = localStorage.getItem('razboy_save_v7');
             return raw ? JSON.parse(raw) : null;
-        } catch (e) { return null; }
+        } catch (e) {
+            return null;
+        }
     }
 
     function updateMenuUI() {
@@ -221,7 +110,8 @@ window.onload = function () {
     }
 
     function hideAllScreens() {
-        document.querySelectorAll('.overlay-screen').forEach(el => el.classList.add('hidden'));
+        const screens = document.querySelectorAll('.overlay-screen');
+        for (let i = 0; i < screens.length; i++) screens[i].classList.add('hidden');
         document.getElementById('mobile-controls').classList.add('hidden');
         document.getElementById('hud-top').classList.add('hidden');
     }
@@ -237,14 +127,17 @@ window.onload = function () {
         hideAllScreens();
         const list = document.getElementById('chapters-list');
         list.innerHTML = '';
-        CHAPTERS.forEach((ch, idx) => {
+        for (let i = 0; i < CHAPTERS.length; i++) {
             const btn = document.createElement('button');
             btn.className = 'btn';
-            btn.textContent = 'ГЛАВА ' + (idx + 1);
-            btn.disabled = idx > unlockedChapter;
-            btn.onclick = () => { currentChapterIdx = idx; showIntroScene(); };
+            btn.textContent = 'ГЛАВА ' + (i + 1);
+            btn.disabled = i > unlockedChapter;
+            btn.onclick = function () {
+                currentChapterIdx = i;
+                showIntroScene();
+            };
             list.appendChild(btn);
-        });
+        }
         document.getElementById('screen-chapters').classList.remove('hidden');
     }
 
@@ -252,9 +145,13 @@ window.onload = function () {
         gameState = 'JOURNAL';
         hideAllScreens();
         const box = document.getElementById('clues-list');
-        box.innerHTML = collectedClues.length === 0
-            ? '<p>Улики пока не найдены. Ищите папки на уровнях!</p>'
-            : collectedClues.map(c => '<p>• ' + c + '</p>').join('');
+        if (collectedClues.length === 0) {
+            box.innerHTML = '<p>Улики пока не найдены. Ищите папки на уровнях!</p>';
+        } else {
+            let html = '';
+            for (let i = 0; i < collectedClues.length; i++) html += '<p>• ' + collectedClues[i] + '</p>';
+            box.innerHTML = html;
+        }
         document.getElementById('screen-journal').classList.remove('hidden');
     }
 
@@ -282,9 +179,16 @@ window.onload = function () {
     }
 
     function startNewGame() {
-        currentChapterIdx = 0; unlockedChapter = 0; collectedClues = [];
-        player.hp = 100; player.score = 0; player.hasTommy = false;
-        player.weapon = 'revolver'; player.magRevolver = 6; player.magTommy = 30; player.reserveAmmo = 24;
+        currentChapterIdx = 0;
+        unlockedChapter = 0;
+        collectedClues = new Array();
+        player.hp = 100;
+        player.score = 0;
+        player.hasTommy = false;
+        player.weapon = 'revolver';
+        player.magRevolver = 6;
+        player.magTommy = 30;
+        player.reserveAmmo = 24;
         saveProgress();
         showIntroScene();
     }
@@ -294,21 +198,39 @@ window.onload = function () {
         if (!saved) return startNewGame();
         currentChapterIdx = saved.chapter || 0;
         unlockedChapter = saved.unlocked || currentChapterIdx;
-        collectedClues = saved.clues || [];
-        player.hp = saved.hp || 100; player.score = saved.score || 0;
-        player.hasTommy = !!saved.hasTommy; player.reserveAmmo = saved.reserveAmmo || 24;
+        collectedClues = Array.isArray(saved.clues) ? saved.clues : new Array();
+        player.hp = saved.hp || 100;
+        player.score = saved.score || 0;
+        player.hasTommy = Boolean(saved.hasTommy);
+        player.reserveAmmo = saved.reserveAmmo || 24;
         showIntroScene();
     }
 
     function launchChapter() {
         const ch = CHAPTERS[currentChapterIdx];
-        currentMap = ch.rawMap.map(row => row.split('').map(Number));
-        player.x = ch.start.x; player.y = ch.start.y; player.dir = ch.start.dir;
-        player.shootTimer = 0; player.reloadTimer = 0;
-        enemies = ch.enemies.map(e => ({
-            x: e.x, y: e.y, hp: e.hp, maxHp: e.hp, type: e.type || 'thug',
-            alive: true, bob: Math.random() * 5, attackCooldown: 65, hitFlash: 0
-        }));
+        currentMap = new Array();
+        for (let r = 0; r < ch.rawMap.length; r++) {
+            const row = new Array();
+            for (let c = 0; c < ch.rawMap[r].length; c++) {
+                row.push(Number(ch.rawMap[r].charAt(c)));
+            }
+            currentMap.push(row);
+        }
+        player.x = ch.start.x;
+        player.y = ch.start.y;
+        player.dir = ch.start.dir;
+        player.shootTimer = 0;
+        player.reloadTimer = 0;
+
+        enemies = new Array();
+        for (let i = 0; i < ch.enemies.length; i++) {
+            const e = ch.enemies[i];
+            enemies.push({
+                x: e.x, y: e.y, hp: e.hp, maxHp: e.hp,
+                type: e.type || 'thug', alive: true,
+                bob: Math.random() * 5, attackCooldown: 65, hitFlash: 0
+            });
+        }
         hideAllScreens();
         document.getElementById('mobile-controls').classList.remove('hidden');
         document.getElementById('hud-top').classList.remove('hidden');
@@ -329,7 +251,7 @@ window.onload = function () {
     document.getElementById('btn-continue').onclick = continueGame;
     document.getElementById('btn-chapters').onclick = openChaptersScreen;
     document.getElementById('btn-back-menu').onclick = openMenu;
-    document.getElementById('btn-scene-next').onclick = () => { if (sceneCallback) sceneCallback(); };
+    document.getElementById('btn-scene-next').onclick = function () { if (sceneCallback) sceneCallback(); };
     document.getElementById('btn-menu').onclick = openMenu;
     document.getElementById('btn-journal').onclick = openJournalScreen;
     document.getElementById('btn-close-journal').onclick = closeJournalScreen;
@@ -340,21 +262,23 @@ window.onload = function () {
         e.target.textContent = soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ';
     };
 
-    // Управление Standoff (Левый стик: ход+стрейф, Правая зона: свайп камеры)
+    // Управление Standoff (Стик: ход + стрейф, Правая зона: свайп камеры)
     const keys = {};
-    window.onkeydown = e => {
+    window.onkeydown = function (e) {
         keys[e.code] = true;
         if (gameState !== 'PLAYING') return;
         if (e.code === 'Space') shoot();
         if (e.code === 'KeyR') reloadWeapon();
         if (e.code === 'KeyQ') switchWeapon();
     };
-    window.onkeyup = e => { keys[e.code] = false; };
+    window.onkeyup = function (e) { keys[e.code] = false; };
 
     let mouseDrag = false, lastMouseX = 0;
-    canvas.onmousedown = e => { if (gameState === 'PLAYING') { mouseDrag = true; lastMouseX = e.clientX; shoot(); } };
-    window.onmouseup = () => { mouseDrag = false; };
-    window.onmousemove = e => {
+    canvas.onmousedown = function (e) {
+        if (gameState === 'PLAYING') { mouseDrag = true; lastMouseX = e.clientX; shoot(); }
+    };
+    window.onmouseup = function () { mouseDrag = false; };
+    window.onmousemove = function (e) {
         if (gameState === 'PLAYING' && mouseDrag) {
             player.dir += (e.clientX - lastMouseX) * 0.006;
             lastMouseX = e.clientX;
@@ -367,7 +291,21 @@ window.onload = function () {
     const joyInput = { forward: 0, strafe: 0 };
     let joyId = null;
 
-    leftZone.addEventListener('touchstart', e => {
+    function moveJoy(t) {
+        const rect = joyBase.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const max = 42;
+        let dx = t.clientX - cx;
+        let dy = t.clientY - cy;
+        const d = Math.hypot(dx, dy);
+        if (d > max) { dx = (dx / d) * max; dy = (dy / d) * max; }
+        joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        joyInput.strafe = dx / max;
+        joyInput.forward = -dy / max;
+    }
+
+    leftZone.addEventListener('touchstart', function (e) {
         e.preventDefault();
         if (joyId !== null) return;
         const t = e.changedTouches.item(0);
@@ -375,7 +313,7 @@ window.onload = function () {
         moveJoy(t);
     }, { passive: false });
 
-    leftZone.addEventListener('touchmove', e => {
+    leftZone.addEventListener('touchmove', function (e) {
         e.preventDefault();
         for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches.item(i);
@@ -386,7 +324,9 @@ window.onload = function () {
     function endJoy(e) {
         for (let i = 0; i < e.changedTouches.length; i++) {
             if (e.changedTouches.item(i).identifier === joyId) {
-                joyId = null; joyInput.forward = 0; joyInput.strafe = 0;
+                joyId = null;
+                joyInput.forward = 0;
+                joyInput.strafe = 0;
                 joyKnob.style.transform = 'translate(0px, 0px)';
             }
         }
@@ -394,28 +334,18 @@ window.onload = function () {
     leftZone.addEventListener('touchend', endJoy);
     leftZone.addEventListener('touchcancel', endJoy);
 
-    function moveJoy(t) {
-        const rect = joyBase.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, max = 42;
-        let dx = t.clientX - cx, dy = t.clientY - cy;
-        const d = Math.hypot(dx, dy);
-        if (d > max) { dx = (dx / d) * max; dy = (dy / d) * max; }
-        joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-        joyInput.strafe = dx / max;
-        joyInput.forward = -dy / max;
-    }
-
     const rightZone = document.getElementById('right-look-zone');
     let lookId = null, lastLookX = 0;
 
-    rightZone.addEventListener('touchstart', e => {
+    rightZone.addEventListener('touchstart', function (e) {
         e.preventDefault();
         if (lookId !== null) return;
         const t = e.changedTouches.item(0);
-        lookId = t.identifier; lastLookX = t.clientX;
+        lookId = t.identifier;
+        lastLookX = t.clientX;
     }, { passive: false });
 
-    rightZone.addEventListener('touchmove', e => {
+    rightZone.addEventListener('touchmove', function (e) {
         e.preventDefault();
         for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches.item(i);
@@ -434,9 +364,9 @@ window.onload = function () {
     rightZone.addEventListener('touchend', endLook);
     rightZone.addEventListener('touchcancel', endLook);
 
-    document.getElementById('btn-shoot').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') shoot(); });
-    document.getElementById('btn-reload').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') reloadWeapon(); });
-    document.getElementById('btn-switch').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') switchWeapon(); });
+    document.getElementById('btn-shoot').addEventListener('touchstart', function (e) { e.preventDefault(); if (gameState === 'PLAYING') shoot(); });
+    document.getElementById('btn-reload').addEventListener('touchstart', function (e) { e.preventDefault(); if (gameState === 'PLAYING') reloadWeapon(); });
+    document.getElementById('btn-switch').addEventListener('touchstart', function (e) { e.preventDefault(); if (gameState === 'PLAYING') switchWeapon(); });
 
     function switchWeapon() {
         if (!player.hasTommy) { showToast('Автомат Томпсона еще не найден!'); return; }
@@ -470,8 +400,9 @@ window.onload = function () {
         }
 
         let hitEnemy = null, minDist = Infinity;
-        enemies.forEach(enemy => {
-            if (!enemy.alive) return;
+        for (let i = 0; i < enemies.length; i++) {
+            const enemy = enemies[i];
+            if (!enemy.alive) continue;
             const dx = enemy.x - player.x, dy = enemy.y - player.y, dist = Math.hypot(dx, dy);
             let angle = Math.atan2(dy, dx) - player.dir;
             while (angle < -Math.PI) angle += Math.PI * 2;
@@ -480,7 +411,7 @@ window.onload = function () {
             if (Math.abs(angle) < spread && dist < minDist && hasLOS(player.x, player.y, enemy.x, enemy.y)) {
                 minDist = dist; hitEnemy = enemy;
             }
-        });
+        }
 
         if (hitEnemy) {
             hitEnemy.hp -= (player.weapon === 'revolver' ? 2 : 1);
@@ -554,8 +485,9 @@ window.onload = function () {
         if (damageFlash > 0) damageFlash--;
         if (statusTimer > 0) statusTimer--;
 
-        enemies.forEach(e => {
-            if (!e.alive) return;
+        for (let i = 0; i < enemies.length; i++) {
+            const e = enemies[i];
+            if (!e.alive) continue;
             e.bob += 0.1;
             if (e.hitFlash > 0) e.hitFlash--;
             const dx = player.x - e.x, dy = player.y - e.y, dist = Math.hypot(dx, dy);
@@ -574,7 +506,7 @@ window.onload = function () {
                     if (player.hp <= 0) { gameOver(); return; }
                 }
             }
-        });
+        }
 
         document.getElementById('hud-chapter').textContent = 'ГЛАВА ' + (currentChapterIdx + 1) + '/6';
         document.getElementById('hud-hp').textContent = 'HP: ' + Math.max(0, player.hp) + '%';
@@ -587,8 +519,8 @@ window.onload = function () {
         const fin = CHAPTERS[currentChapterIdx];
         const next = currentChapterIdx + 1;
         if (next >= CHAPTERS.length) {
-            showScene('ФИНАЛ', fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ', () => {
-                gameState = 'END'; hideAllScreens(); localStorage.removeItem('razboy_save_v5');
+            showScene('ФИНАЛ', fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ', function () {
+                gameState = 'END'; hideAllScreens(); localStorage.removeItem('razboy_save_v7');
                 document.getElementById('end-title').textContent = 'ДЕЛО ЗАКРЫТО!';
                 document.getElementById('end-text').textContent = 'Синдикат разгромлен! Улик: ' + collectedClues.length + '/6. Счет: ' + player.score;
                 document.getElementById('btn-retry').classList.add('hidden');
@@ -619,26 +551,21 @@ window.onload = function () {
         const dark = enemy.hitFlash > 0 ? '#fff' : '#111';
         const light = enemy.hitFlash > 0 ? '#000' : '#eee';
 
-        // Ноги и ботинки
         ctx.strokeStyle = dark; ctx.lineWidth = Math.max(3, w * 0.14);
         ctx.beginPath(); ctx.moveTo(-w * 0.18, h * 0.35); ctx.lineTo(-w * 0.22, h * 0.55);
         ctx.moveTo(w * 0.18, h * 0.35); ctx.lineTo(w * 0.22, h * 0.55); ctx.stroke();
 
-        // Плащ
         ctx.fillStyle = dark;
         ctx.beginPath(); ctx.moveTo(-w * 0.42, -h * 0.02); ctx.lineTo(w * 0.42, -h * 0.02);
         ctx.lineTo(w * 0.54, h * 0.42); ctx.lineTo(-w * 0.54, h * 0.42); ctx.closePath(); ctx.fill();
 
-        // Рубашка и галстук
         ctx.fillStyle = light;
         ctx.beginPath(); ctx.moveTo(-w * 0.14, -h * 0.02); ctx.lineTo(w * 0.14, -h * 0.02); ctx.lineTo(0, h * 0.18); ctx.fill();
         ctx.fillStyle = dark; ctx.fillRect(-w * 0.03, 0, w * 0.06, h * 0.14);
 
-        // Перчатка с оружием
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(w * 0.42, h * 0.14, w * 0.12, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#000'; ctx.fillRect(w * 0.35, h * 0.08, w * 0.25, h * 0.06);
 
-        // Голова с мышиными ушами
         ctx.fillStyle = dark;
         ctx.beginPath(); ctx.arc(-w * 0.28, -h * 0.34, w * 0.15, 0, Math.PI * 2);
         ctx.arc(w * 0.28, -h * 0.34, w * 0.15, 0, Math.PI * 2); ctx.fill();
@@ -647,12 +574,10 @@ window.onload = function () {
         ctx.beginPath(); ctx.arc(0, -h * 0.18, w * 0.34, 0, Math.PI * 2); ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke();
 
-        // Глаза 1930-х
         ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.arc(-w * 0.11, -h * 0.21, w * 0.075, 0.25, Math.PI * 1.75); ctx.lineTo(-w * 0.11, -h * 0.21); ctx.fill();
         ctx.beginPath(); ctx.arc(w * 0.11, -h * 0.21, w * 0.075, 0.25, Math.PI * 1.75); ctx.lineTo(w * 0.11, -h * 0.21); ctx.fill();
 
-        // Шляпа
         ctx.fillStyle = dark;
         ctx.beginPath(); ctx.ellipse(0, -h * 0.33, w * 0.56, h * 0.045, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillRect(-w * 0.32, -h * 0.52, w * 0.64, h * 0.19);
@@ -752,18 +677,23 @@ window.onload = function () {
             ctx.fillStyle = '#000'; ctx.fillRect(x, ceil, 1, 3); ctx.fillRect(x, ceil + wh - 3, 1, 3);
         }
 
-        const sprites = [];
-        enemies.forEach(e => { if (e.alive) sprites.push({ type: 'enemy', obj: e, x: e.x, y: e.y }); });
+        const sprites = new Array();
+        for (let i = 0; i < enemies.length; i++) {
+            if (enemies[i].alive) sprites.push({ type: 'enemy', obj: enemies[i], x: enemies[i].x, y: enemies[i].y });
+        }
         for (let y = 0; y < currentMap.length; y++) {
             for (let x = 0; x < currentMap[y].length; x++) {
                 const c = currentMap[y][x];
                 if (c >= 2 && c <= 6) sprites.push({ type: 'item', itemType: c, x: x + 0.5, y: y + 0.5 });
             }
         }
-        sprites.forEach(s => s.dist = Math.hypot(s.x - player.x, s.y - player.y));
-        sprites.sort((a, b) => b.dist - a.dist);
+        for (let i = 0; i < sprites.length; i++) {
+            sprites[i].dist = Math.hypot(sprites[i].x - player.x, sprites[i].y - player.y);
+        }
+        sprites.sort(function (a, b) { return b.dist - a.dist; });
 
-        sprites.forEach(s => {
+        for (let i = 0; i < sprites.length; i++) {
+            const s = sprites[i];
             const dx = s.x - player.x, dy = s.y - player.y;
             let ang = Math.atan2(dy, dx) - player.dir;
             while (ang < -Math.PI) ang += Math.PI * 2;
@@ -775,24 +705,29 @@ window.onload = function () {
                     else drawItem(sx, H / 2, sz, s.itemType);
                 }
             }
-        });
+        }
 
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath();
         ctx.moveTo(W / 2 - 10, H / 2); ctx.lineTo(W / 2 - 4, H / 2);
-        ctx.moveTo(W / 2 + 4, H / 
-        2); ctx.lineTo(W / 2 + 10, H / 2);
-ctx.moveTo(W / 2, H / 2 - 10); ctx.lineTo(W / 2, H / 2 - 4);
-ctx.moveTo(W / 2, H / 2 + 4); ctx.lineTo(W / 2, H / 2 + 10); ctx.stroke();
-drawWeapon();
+        ctx.moveTo(W / 2 + 4, H / 2); ctx.lineTo(W / 2 + 10, H / 2);
+        ctx.moveTo(W / 2, H / 2 - 10); ctx.lineTo(W / 2, H / 2 - 4);
+        ctx.moveTo(W / 2, H / 2 + 4); ctx.lineTo(W / 2, H / 2 + 10); ctx.stroke();
 
-if (statusTimer > 0) {
-    ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(W / 2 - 200, 48, 400, 28);
-    ctx.strokeStyle = '#fff'; ctx.strokeRect(W / 2 - 200, 48, 400, 28);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Courier New"'; ctx.textAlign = 'center';
-    ctx.fillText(statusMessage, W / 2, 66); ctx.textAlign = 'left';
-}
-if (damageFlash > 0) {
-    ctx.fillStyle = 'rgba(255,255,255,' + (damageFlash * 0.05) + ')';
-    ctx.fillRect(0, 0, W, H);
-}
-}
+        drawWeapon();
+
+        if (statusTimer > 0) {
+            ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(W / 2 - 200, 48, 400, 28);
+            ctx.strokeStyle = '#fff'; ctx.strokeRect(W / 2 - 200, 48, 400, 28);
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Courier New"'; ctx.textAlign = 'center';
+            ctx.fillText(statusMessage, W / 2, 66); ctx.textAlign = 'left';
+        }
+        if (damageFlash > 0) {
+            ctx.fillStyle = 'rgba(255,255,255,' + (damageFlash * 0.05) + ')';
+            ctx.fillRect(0, 0, W, H);
+        }
+    }
+
+    function loop() { update(); render(); requestAnimationFrame(loop); }
+    updateMenuUI();
+    loop();
+});
