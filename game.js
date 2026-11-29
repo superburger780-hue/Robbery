@@ -59,6 +59,7 @@ window.addEventListener('DOMContentLoaded', () => {
     let map = new Array(), enemies = new Array(), parts = new Array(), drops = new Array();
     let dmgFlash = 0, hitMarkerT = 0, toastMsg = '', toastTime = 0, sceneCb = null, tick = 0;
     let ambushDone = false, currentAmbush = null;
+    let sceneAnimTick = 0, typeTimer = null;
 
     const p = {
         x: 1.5, y: 1.5, dir: 0, fov: Math.PI / 3, spd: 0.058, rot: 0.046,
@@ -71,14 +72,14 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function save() {
         try {
-            localStorage.setItem('razboy_v25', JSON.stringify({
+            localStorage.setItem('razboy_v35', JSON.stringify({
                 ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp, sc: p.score, ak: p.hasAK, am: p.ammo, cl: clues
             }));
         } catch (e) {}
     }
 
     function load() {
-        try { const raw = localStorage.getItem('razboy_v25'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+        try { const raw = localStorage.getItem('razboy_v35'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
     }
 
     function updateMenu() {
@@ -100,6 +101,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function openMenu() {
+        if (typeTimer) clearInterval(typeTimer);
         gameState = 'MENU';
         hideScreens();
         updateMenu();
@@ -111,15 +113,98 @@ window.addEventListener('DOMContentLoaded', () => {
         hideScreens();
         $('scene-tag').textContent = tag;
         $('scene-title').textContent = title;
-        $('scene-content').innerHTML = '<b>' + spk + '</b><br><br>' + txt;
         $('btn-scene-next').textContent = btn;
         sceneCb = cb;
         $('screen-scene').classList.remove('hidden');
+
+        if (typeTimer) clearInterval(typeTimer);
+        const box = $('scene-content');
+        box.innerHTML = '<b>' + spk + '</b><br><br><span id="typed-txt"></span>';
+        const target = $('typed-txt');
+        let pos = 0;
+        typeTimer = setInterval(() => {
+            if (pos < txt.length && gameState === 'SCENE') {
+                target.textContent += txt.charAt(pos++);
+            } else {
+                clearInterval(typeTimer);
+            }
+        }, 16);
+    }
+
+    function renderSceneAnim() {
+        const sc = $('sceneCanvas');
+        if (!sc || gameState !== 'SCENE') return;
+        const sctx = sc.getContext('2d');
+        const sw = sc.width, sh = sc.height;
+        sceneAnimTick++;
+
+        sctx.fillStyle = '#0d0d0d';
+        sctx.fillRect(0, 0, sw, sh);
+
+        // Движущийся силуэт города на фоне
+        sctx.fillStyle = '#1f1f1f';
+        for (let i = 0; i < 10; i++) {
+            const bx = ((i * 65 - sceneAnimTick * 0.6) % (sw + 65) + (sw + 65)) % (sw + 65) - 65;
+            const bh = 40 + (i % 4) * 18;
+            sctx.fillRect(bx, sh - bh, 52, bh);
+        }
+
+        // Луч фонаря / прожектора
+        const beamX = sw * 0.5 + Math.sin(sceneAnimTick * 0.03) * 120;
+        const grad = sctx.createRadialGradient(beamX, 20, 5, beamX, 70, 110);
+        grad.addColorStop(0, 'rgba(255,255,255,0.28)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        sctx.fillStyle = grad;
+        sctx.fillRect(0, 0, sw, sh);
+
+        // Идущий силуэт детектива в шляпе и плаще
+        const walkY = Math.abs(Math.sin(sceneAnimTick * 0.14)) * 4;
+        const dx = 95, dy = sh - 18 - walkY;
+        sctx.fillStyle = '#f2f2f2';
+        sctx.strokeStyle = '#000';
+        sctx.lineWidth = 2;
+
+        sctx.beginPath();
+        sctx.moveTo(dx - 14, dy);
+        sctx.lineTo(dx - 8, dy - 42);
+        sctx.lineTo(dx + 8, dy - 42);
+        sctx.lineTo(dx + 16, dy);
+        sctx.closePath();
+        sctx.fill(); sctx.stroke();
+
+        sctx.beginPath(); sctx.arc(dx, dy - 50, 8, 0, Math.PI * 2); sctx.fill(); sctx.stroke();
+        sctx.fillStyle = '#111';
+        sctx.beginPath(); sctx.ellipse(dx + 2, dy - 55, 16, 3.5, -0.1, 0, Math.PI * 2); sctx.fill();
+        sctx.fillRect(dx - 8, dy - 64, 16, 9);
+
+        // Вращающаяся игральная карта справа
+        sctx.save();
+        sctx.translate(sw - 85, sh / 2);
+        sctx.scale(Math.cos(sceneAnimTick * 0.05), 1);
+        sctx.fillStyle = '#f5f5f5';
+        sctx.strokeStyle = '#000';
+        sctx.lineWidth = 2.5;
+        sctx.fillRect(-22, -32, 44, 64);
+        sctx.strokeRect(-22, -32, 44, 64);
+        sctx.fillStyle = '#111';
+        sctx.font = 'bold 26px Courier New';
+        sctx.textAlign = 'center';
+        sctx.fillText(chIdx % 2 === 0 ? '♠' : '♣', 0, 9);
+        sctx.restore();
+
+        // Косой нуар-дождь и царапины киноплёнки
+        sctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        sctx.lineWidth = 1;
+        for (let r = 0; r < 18; r++) {
+            const rx = (r * 37 + sceneAnimTick * 3) % sw;
+            const ry = (r * 23 + sceneAnimTick * 7) % sh;
+            sctx.beginPath(); sctx.moveTo(rx, ry); sctx.lineTo(rx - 4, ry + 12); sctx.stroke();
+        }
     }
 
     function showIntro() {
         const c = CHAPTERS[chIdx];
-        if (!c) return;
+        if (!c) return alert('Ошибка: файл data.js не загружен!');
         showScene('ВСТУПИТЕЛЬНАЯ СЦЕНА', c.title, c.introSpeaker, c.introText, 'НАЧАТЬ', launch);
     }
 
@@ -134,6 +219,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function launch() {
+        if (typeTimer) clearInterval(typeTimer);
         const c = CHAPTERS[chIdx];
         if (!c) return;
         map = c.rawMap.map(r => r.split('').map(Number));
@@ -197,6 +283,7 @@ window.addEventListener('DOMContentLoaded', () => {
         list.innerHTML = '';
         CHAPTERS.forEach((_, i) => {
             const b = document.createElement('button');
+            b.type = 'button';
             b.className = 'btn';
             b.textContent = 'ГЛАВА ' + (i + 1);
             b.disabled = i > unlocked;
@@ -602,7 +689,7 @@ window.addEventListener('DOMContentLoaded', () => {
         fireHold = false; const fin = CHAPTERS[chIdx], next = chIdx + 1;
         if (next >= CHAPTERS.length) {
             showScene('ФИНАЛ', fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ', () => {
-                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_v25');
+                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_v35');
                 $('end-title').textContent = 'ДЕЛО ЗАКРЫТО!';
                 $('end-text').textContent = 'Синдикат разгромлен! Улик: ' + clues.length + '/' + CHAPTERS.length + '. Счет: ' + p.score;
                 $('btn-retry').classList.add('hidden');
@@ -790,6 +877,11 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    const loop = () => { update(); render(); requestAnimationFrame(loop); };
+    const loop = () => {
+        if (gameState === 'SCENE') renderSceneAnim();
+        update();
+        render();
+        requestAnimationFrame(loop);
+    };
     updateMenu(); loop();
 });
