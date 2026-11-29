@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>РАЗБОЙ — Нуар-шутер 1933</title>
-    <link rel="stylesheet" href="style.css?v=19">
+    <link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
 <div id="game-wrapper">
@@ -50,10 +50,10 @@
             <div class="sub-text">ДЕЛО №1933 • СИНДИКАТ «ЧЕРНЫЙ ТУЗ» • ХАРДКОР</div>
 
             <div class="menu-buttons noir-menu-list">
-                <button class="btn noir-btn" id="btn-new-game"><span class="suit">♠</span> НОВАЯ ИГРА</button>
-                <button class="btn noir-btn" id="btn-continue" disabled><span class="suit">♣</span> ПРОДОЛЖИТЬ ДЕЛО</button>
-                <button class="btn noir-btn" id="btn-chapters"><span class="suit">♦</span> АРХИВ ГЛАВ</button>
-                <button class="btn noir-btn" id="btn-sound"><span class="suit">♥</span> ЗВУК: ВКЛ</button>
+                <button type="button" class="btn noir-btn" id="btn-new-game"><span class="suit">♠</span> НОВАЯ ИГРА</button>
+                <button type="button" class="btn noir-btn" id="btn-continue" disabled><span class="suit">♣</span> ПРОДОЛЖИТЬ ДЕЛО</button>
+                <button type="button" class="btn noir-btn" id="btn-chapters"><span class="suit">♦</span> АРХИВ ГЛАВ</button>
+                <button type="button" class="btn noir-btn" id="btn-sound"><span class="suit">♥</span> ЗВУК: ВКЛ</button>
             </div>
 
             <div class="archive-stamp" id="save-status">АРХИВ ПУСТ • НЕТ СОХРАНЕНИЙ</div>
@@ -64,7 +64,7 @@
         <div class="film-border">
             <h2>АРХИВ ДЕЛА (ВЫБОР ГЛАВЫ)</h2>
             <div id="chapters-list" class="chapters-grid"></div>
-            <button class="btn" id="btn-back-menu">НАЗАД</button>
+            <button type="button" class="btn" id="btn-back-menu">НАЗАД</button>
         </div>
     </div>
 
@@ -72,7 +72,7 @@
         <div class="film-border">
             <h2>БЛОКНОТ ДЕТЕКТИВА</h2>
             <div id="clues-list" class="story-box"></div>
-            <button class="btn" id="btn-close-journal">ВЕРНУТЬСЯ</button>
+            <button type="button" class="btn" id="btn-close-journal">ВЕРНУТЬСЯ</button>
         </div>
     </div>
 
@@ -81,7 +81,7 @@
             <div id="scene-tag" class="tag-text">СЦЕНА</div>
             <h2 id="scene-title">ГЛАВА I</h2>
             <div class="story-box" id="scene-content"></div>
-            <button class="btn" id="btn-scene-next">ПРОДОЛЖИТЬ</button>
+            <button type="button" class="btn" id="btn-scene-next">ПРОДОЛЖИТЬ</button>
         </div>
     </div>
 
@@ -90,15 +90,21 @@
             <h2 id="end-title">КОНЕЦ ПЛЕНКИ</h2>
             <div class="story-box" id="end-text"></div>
             <div class="menu-buttons">
-                <button class="btn" id="btn-retry">ПЕРЕИГРАТЬ</button>
-                <button class="btn" id="btn-end-menu">В МЕНЮ</button>
+                <button type="button" class="btn" id="btn-retry">ПЕРЕИГРАТЬ</button>
+                <button type="button" class="btn" id="btn-end-menu">В МЕНЮ</button>
             </div>
         </div>
     </div>
 </div>
 
-<script src="data.js?v=19"></script>
-<script src="art.js?v=19"></script>
-<script src="game.js?v=19"></script>
+<script>
+window.onerror = function(msg, url, line) {
+    var st = document.getElementById('save-status');
+    if (st) st.textContent = 'ОШИБКА: ' + msg + ' (стр. ' + line + ')';
+};
+</script>
+<script src="data.js?v=30"></script>
+<script src="art.js?v=30"></script>
+<script src="game.js?v=30"></script>
 </body>
 </html>
