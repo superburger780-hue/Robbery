@@ -12,13 +12,18 @@
     <div id="vignette"></div>
 
     <div id="hud-top" class="hidden">
-        <div class="hud-badge" id="hud-chapter">ГЛАВА 1</div>
+        <div class="hud-badge" id="hud-chapter">ГЛАВА 1/26</div>
         <div class="hud-badge" id="hud-hp">HP: 100%</div>
-        <div class="hud-badge" id="hud-stam">БЕГ: 100%</div>
+        <div class="hud-badge" id="hud-stam">ВЫНОСЛ.: 100%</div>
         <div class="hud-badge" id="hud-weapon">РЕВОЛЬВЕР: 6/30</div>
         <div class="hud-badge" id="hud-score">СЧЕТ: 0</div>
         <button type="button" class="hud-btn" id="btn-journal">УЛИКИ</button>
         <button type="button" class="hud-btn" id="btn-menu">МЕНЮ</button>
+    </div>
+
+    <div id="dialogue-banner" class="hidden" style="position:absolute; bottom:115px; left:50%; transform:translateX(-50%); width:88%; max-width:620px; background:rgba(8,8,8,0.92); border:2px solid #f2f2f2; padding:10px 14px; z-index:20; pointer-events:none; box-shadow:4px 4px 0 #000;">
+        <div id="dlg-speaker" style="font-size:11px; color:#aaa; font-weight:bold; letter-spacing:1.5px; margin-bottom:4px;">РАЗБОЙНИК:</div>
+        <div id="dlg-text" style="font-size:13px; color:#fff; line-height:1.35;">«Стой, где стоишь, ищейка!»</div>
     </div>
 
     <div id="mobile-controls" class="hidden">
@@ -49,7 +54,7 @@
 
             <div class="tag-text">«ЧЕРНО-БЕЛАЯ КИНОХРОНИКА» ПРЕДСТАВЛЯЕТ</div>
             <h1 class="noir-title">РАЗБОЙ</h1>
-            <div class="sub-text">ДЕЛО №1933 • СИНДИКАТ «ЧЕРНЫЙ ТУЗ» • ХАРДКОР</div>
+            <div class="sub-text">ДЕЛО №1933 • СИНДИКАТ «ЧЕРНЫЙ ТУЗ» • 26 ГЛАВ</div>
 
             <div class="menu-buttons noir-menu-list">
                 <button type="button" class="btn noir-btn" id="btn-new-game"><span class="suit">♠</span> НОВАЯ ИГРА</button>
@@ -67,7 +72,7 @@
             <h2>АРХИВ ДЕЛА (ВЫБОР ГЛАВЫ)</h2>
             <div id="chapters-list" class="chapters-grid"></div>
             <div class="menu-buttons">
-                <button type="button" class="btn" id="btn-unlock-all">ОТКРЫТЬ ВСЕ ГЛАВЫ</button>
+                <button type="button" class="btn" id="btn-unlock-all">ОТКРЫТЬ ВСЕ 26</button>
                 <button type="button" class="btn" id="btn-back-menu">НАЗАД</button>
             </div>
         </div>
