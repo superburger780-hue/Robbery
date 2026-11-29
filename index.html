@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>РАЗБОЙ — Нуар-шутер 1933</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        body {
+            margin: 0; background: #080808; display: flex; align-items: center;
+            justify-content: center; height: 100vh; width: 100vw; color: #f2f2f2;
+            font-family: 'Courier New', Courier, monospace; overflow: hidden;
+        }
+        #game-wrapper {
+            position: relative; width: 100%; max-width: 960px; aspect-ratio: 16 / 10;
+            max-height: 100vh; background: #000; border: 4px solid #2a2a2a; overflow: hidden;
+        }
+        canvas { width: 100%; height: 100%; display: block; filter: grayscale(100%) contrast(135%) brightness(95%); }
+        #vignette { position: absolute; inset: 0; box-shadow: inset 0 0 90px rgba(0,0,0,0.95); pointer-events: none; z-index: 5; }
+        .hidden { display: none !important; }
+        #hud-top {
+            position: absolute; top: 8px; left: 8px; right: 8px; z-index: 15;
+            display: flex; flex-wrap: wrap; gap: 5px; align-items: center; pointer-events: none;
+        }
+        .hud-badge { background: rgba(0,0,0,0.78); border: 2px solid #ddd; padding: 4px 8px; font-size: 12px; font-weight: bold; }
+        .hud-btn {
+            pointer-events: auto; background: #eee; color: #111; border: 2px solid #000;
+            padding: 4px 9px; font-family: inherit; font-weight: bold; font-size: 12px; cursor: pointer; margin-left: auto;
+        }
+        .hud-btn + .hud-btn { margin-left: 4px; }
+        .overlay-screen {
+            position: absolute; inset: 0; background: radial-gradient(circle, #1c1c1c 0%, #050505 100%);
+            z-index: 25; display: flex; align-items: center; justify-content: center; padding: 12px;
+        }
+        .film-border {
+            width: 100%; height: 100%; border: 8px double #e0e0e0; display: flex;
+            flex-direction: column; align-items: center; justify-content: center; padding: 14px; text-align: center;
+        }
+        h1 { font-size: clamp(32px, 6vw, 60px); letter-spacing: 8px; margin: 0; }
+        h2 { font-size: clamp(18px, 3vw, 26px); margin: 0 0 10px 0; }
+        .story-box {
+            max-width: 650px; max-height: 52%; overflow-y: auto; font-size: 14px; line-height: 1.45;
+            margin-bottom: 14px; padding: 10px; border-top: 2px solid #777; border-bottom: 2px solid #777; text-align: left;
+        }
+        .menu-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        .btn {
+            background: #eee; color: #111; border: 3px solid #fff; padding: 10px 18px;
+            font-size: 14px; font-weight: bold; font-family: inherit; cursor: pointer;
+        }
+        .btn:active, .btn:hover { background: #111; color: #fff; }
+        .btn:disabled { opacity: 0.35; pointer-events: none; }
+        .chapters-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 600px; margin-bottom: 14px; }
+        #mobile-controls { position: absolute; inset: 0; z-index: 14; pointer-events: none; }
+        #left-touch-zone { position: absolute; top: 45px; bottom: 0; left: 0; width: 45%; pointer-events: auto; touch-action: none; }
+        #joystick-base {
+            position: absolute; bottom: 24px; left: 24px; width: 115px; height: 115px;
+            border-radius: 50%; background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.45); pointer-events: none;
+        }
+        #joystick-knob {
+            position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+            border-radius: 50%; background: rgba(255,255,255,0.85); border: 2px solid #000;
+        }
+        #right-look-zone { position: absolute; top: 45px; bottom: 0; right: 0; width: 55%; pointer-events: auto; touch-action: none; }
+        #action-buttons { position: absolute; bottom: 20px; right: 20px; z-index: 16; display: flex; align-items: flex-end; gap: 10px; pointer-events: auto; }
+        .mob-btn {
+            border-radius: 50%; background: rgba(255,255,255,0.24); border: 3px solid rgba(255,255,255,0.85);
+            color: #fff; font-family: inherit; font-weight: bold; touch-action: none;
+        }
+        .mob-btn:active { background: #fff; color: #000; }
+        .mob-btn.big { width: 82px; height: 82px; font-size: 14px; }
+        .mob-btn.small { width: 52px; height: 52px; font-size: 11px; }
+    </style>
+</head>
+<body>
+<div id="game-wrapper">
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+    <div id="vignette"></div>
+
+    <div id="hud-top" class="hidden">
+        <div class="hud-badge" id="hud-chapter">ГЛАВА 1</div>
+        <div class="hud-badge" id="hud-hp">HP: 100%</div>
+        <div class="hud-badge" id="hud-weapon">РЕВОЛЬВЕР: 6/24</div>
+        <div class="hud-badge" id="hud-score">СЧЕТ: 0</div>
+        <button class="hud-btn" id="btn-journal">УЛИКИ</button>
+        <button class="hud-btn" id="btn-menu">МЕНЮ</button>
+    </div>
+
+    <div id="mobile-controls" class="hidden">
+        <div id="left-touch-zone"><div id="joystick-base"><div id="joystick-knob"></div></div></div>
+        <div id="right-look-zone"></div>
+        <div id="action-buttons">
+            <button id="btn-reload" class="mob-btn small">ПЕРЕЗ.</button>
+            <button id="btn-switch" class="mob-btn small">ОРУЖ.</button>
+            <button id="btn-shoot" class="mob-btn big">ОГОНЬ</button>
+        </div>
+    </div>
+
+    <div id="screen-menu" class="overlay-screen">
+        <div class="film-border">
+            <div style="font-size:12px; color:#aaa; letter-spacing:2px;">«ЧЕРНО-БЕЛАЯ КИНОХРОНИКА»</div>
+            <h1>РАЗБОЙ</h1>
+            <div style="font-size:13px; color:#ccc; margin:6px 0 16px;">ДЕЛО СИНДИКАТА «ЧЕРНЫЙ ТУЗ» • 1933</div>
+            <div class="menu-buttons">
+                <button class="btn" id="btn-new-game">НОВАЯ ИГРА</button>
+                <button class="btn" id="btn-continue" disabled>ПРОДОЛЖИТЬ</button>
+                <button class="btn" id="btn-chapters">ВЫБОР ГЛАВЫ</button>
+                <button class="btn" id="btn-sound">ЗВУК: ВКЛ</button>
+            </div>
+            <div id="save-status" style="margin-top:12px; font-size:12px; color:#999;">Нет сохранений</div>
+        </div>
+    </div>
+
+    <div id="screen-chapters" class="overlay-screen hidden">
+        <div class="film-border">
+            <h2>ВЫБОР ГЛАВЫ</h2>
+            <div id="chapters-list" class="chapters-grid"></div>
+            <button class="btn" id="btn-back-menu">НАЗАД</button>
+        </div>
+    </div>
+
+    <div id="screen-journal" class="overlay-screen hidden">
+        <div class="film-border">
+            <h2>БЛОКНОТ ДЕТЕКТИВА</h2>
+            <div id="clues-list" class="story-box"></div>
+            <button class="btn" id="btn-close-journal">ВЕРНУТЬСЯ</button>
+        </div>
+    </div>
+
+    <div id="screen-scene" class="overlay-screen hidden">
+        <div class="film-border">
+            <div id="scene-tag" style="font-size:12px; color:#aaa;">СЦЕНА</div>
+            <h2 id="scene-title">ГЛАВА I</h2>
+            <div class="story-box" id="scene-content"></div>
+            <button class="btn" id="btn-scene-next">ПРОДОЛЖИТЬ</button>
+        </div>
+    </div>
+
+    <div id="screen-end" class="overlay-screen hidden">
+        <div class="film-border">
+            <h2 id="end-title">КОНЕЦ ПЛЕНКИ</h2>
+            <div class="story-box" id="end-text"></div>
+            <div class="menu-buttons">
+                <button class="btn" id="btn-retry">ПЕРЕИГРАТЬ</button>
+                <button class="btn" id="btn-end-menu">В МЕНЮ</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
+
