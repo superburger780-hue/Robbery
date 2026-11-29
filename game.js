@@ -71,14 +71,14 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function save() {
         try {
-            localStorage.setItem('razboy_v23', JSON.stringify({
+            localStorage.setItem('razboy_v25', JSON.stringify({
                 ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp, sc: p.score, ak: p.hasAK, am: p.ammo, cl: clues
             }));
         } catch (e) {}
     }
 
     function load() {
-        try { const raw = localStorage.getItem('razboy_v23'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+        try { const raw = localStorage.getItem('razboy_v25'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
     }
 
     function updateMenu() {
@@ -119,7 +119,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function showIntro() {
         const c = CHAPTERS[chIdx];
-        if (!c) return alert('Ошибка: файл data.js не загружен!');
+        if (!c) return;
         showScene('ВСТУПИТЕЛЬНАЯ СЦЕНА', c.title, c.introSpeaker, c.introText, 'НАЧАТЬ', launch);
     }
 
@@ -602,7 +602,7 @@ window.addEventListener('DOMContentLoaded', () => {
         fireHold = false; const fin = CHAPTERS[chIdx], next = chIdx + 1;
         if (next >= CHAPTERS.length) {
             showScene('ФИНАЛ', fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ', () => {
-                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_v23');
+                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_v25');
                 $('end-title').textContent = 'ДЕЛО ЗАКРЫТО!';
                 $('end-text').textContent = 'Синдикат разгромлен! Улик: ' + clues.length + '/' + CHAPTERS.length + '. Счет: ' + p.score;
                 $('btn-retry').classList.add('hidden');
