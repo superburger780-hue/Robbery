@@ -42,7 +42,7 @@ window.GameArt = (function () {
             inkLine(g, 0, 128, S, 128, 3.5);
             inkLine(g, 0, 192, S, 192, 3.5);
 
-            const floors = [24, 78, 138];
+            const floors = new Array(24, 78, 138);
             for (let f = 0; f < floors.length; f++) {
                 const wy = floors[f];
                 for (let wx = 18; wx <= 78; wx += 54) {
@@ -73,7 +73,7 @@ window.GameArt = (function () {
             }
             g.fillStyle = '#1c1c1c'; g.fillRect(0, 0, S, 14);
             inkLine(g, 0, 128, S, 128, 4);
-            const wyList = [26, 76, 142];
+            const wyList = new Array(26, 76, 142);
             for (let i = 0; i < wyList.length; i++) {
                 const wy = wyList[i];
                 g.fillStyle = '#111'; g.fillRect(22, wy, 84, 36);
@@ -148,7 +148,7 @@ window.GameArt = (function () {
         ctx.save(); ctx.translate(sx, sy + b);
         if (dead) { ctx.rotate(dp * Math.PI * 2); ctx.globalAlpha = 1 - dp; }
         if (e.stun > 0 && e.alive) {
-            ctx.rotate(Math.sin(e.stun * 0.8) * 0.28);
+            ctx.rotate(Math.sin(e.stun * 1.4) * 0.22);
         }
 
         const leg = Math.sin(e.bob) * cw * 0.12;
@@ -174,7 +174,7 @@ window.GameArt = (function () {
 
         const rank = e.type === 'boss' ? 'A♠' : (e.type === 'enforcer' ? 'K♣' : 'J♠');
         ctx.fillStyle = ink;
-        ctx.font = `bold ${Math.max(10, Math.floor(cw * 0.22))}px Courier New`;
+        ctx.font = 'bold ' + Math.max(10, Math.floor(cw * 0.22)) + 'px Courier New';
         ctx.textAlign = 'left';
         ctx.fillText(rank, -cw * 0.4, -ch * 0.16);
 
@@ -190,7 +190,7 @@ window.GameArt = (function () {
         ctx.arc(0, ch * 0.08, cw * 0.18, 0.15, Math.PI - 0.15);
         ctx.stroke();
 
-        ctx.font = `bold ${Math.max(14, Math.floor(cw * 0.42))}px Courier New`;
+        ctx.font = 'bold ' + Math.max(14, Math.floor(cw * 0.42)) + 'px Courier New';
         ctx.textAlign = 'center';
         ctx.fillText(e.type === 'boss' ? '♠' : '♣', 0, ch * 0.32);
 
@@ -206,140 +206,114 @@ window.GameArt = (function () {
         ctx.beginPath(); ctx.arc(cw * 0.62, ch * 0.22, cw * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#000'; ctx.fillRect(cw * 0.56, ch * 0.16, cw * 0.28, ch * 0.06);
 
-        // Звёздочки над головой при оглушении пинком
         if (e.stun > 0 && e.alive) {
             ctx.fillStyle = '#fff';
-            ctx.font = `bold ${Math.max(11, Math.floor(cw * 0.25))}px Courier New`;
+            ctx.font = 'bold ' + Math.max(11, Math.floor(cw * 0.26)) + 'px Courier New';
+            ctx.textAlign = 'center';
             ctx.fillText('★ ★', 0, -ch * 0.66);
         }
 
         if (e.type === 'boss' && e.alive) {
-            ctx.fillStyle = '#000'; ctx.fillRect(-cw * 0.55, -ch * 0.72, cw * 1.1, 8);
-            ctx.fillStyle = '#fff'; ctx.fillRect(-cw * 0.52, -ch * 0.71, cw * 1.04 * (e.hp / e.maxHp), 6);
+            ctx.fillStyle = '#000'; ctx.fillRect(-cw * 0.55, -ch * 0.76, cw * 1.1, 8);
+            ctx.fillStyle = '#fff'; ctx.fillRect(-cw * 0.52, -ch * 0.75, cw * 1.04 * (e.hp / e.maxHp), 6);
         }
         ctx.restore();
     }
 
-    function drawKick(ctx, W, H, kickT) {
-        if (kickT <= 0) return;
+    function drawKickBoot(ctx, W, H, kickT) {
+        if (!kickT || kickT <= 0) return;
         const prog = Math.sin((kickT / 18) * Math.PI);
-        const kx = W * 0.38 - prog * 45;
-        const ky = H + 95 - prog * 185;
-
         ctx.save();
-        ctx.translate(kx, ky);
-        ctx.rotate(-0.18 + prog * 0.22);
+        ctx.translate(W * 0.44 - prog * 35, H + 150 - prog * 235);
+        ctx.rotate(-0.18 + prog * 0.26);
 
-        // Штанина детектива
-        ctx.fillStyle = '#3c3c3c';
+        ctx.fillStyle = '#262626';
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(-55, 160);
-        ctx.lineTo(-42, -15);
-        ctx.lineTo(42, -15);
-        ctx.lineTo(65, 160);
+        ctx.moveTo(-45, 160);
+        ctx.lineTo(-34, -20);
+        ctx.lineTo(44, -20);
+        ctx.lineTo(58, 160);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Отворот брюк
-        ctx.fillStyle = '#555555';
-        ctx.fillRect(-44, -22, 88, 18);
-        ctx.strokeRect(-44, -22, 88, 18);
-
-        // Ботинок 1930-х с белой гетрой
-        ctx.fillStyle = '#ececec';
+        ctx.fillStyle = '#141414';
         ctx.beginPath();
-        ctx.ellipse(0, -45, 42, 34, 0, 0, Math.PI * 2);
+        ctx.ellipse(5, -75, 58, 86, 0.08, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#181818';
-        ctx.beginPath();
-        ctx.ellipse(0, -68, 48, 38, -0.08, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Блик на носке ботинка и подошва
-        ctx.fillStyle = '#9a9a9a';
-        ctx.beginPath();
-        ctx.ellipse(-12, -78, 14, 7, -0.3, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = '#ffffff';
+        ctx.strokeStyle = '#e5e5e5';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(0, -68, 56, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.ellipse(5, -75, 49, 76, 0.08, 0, Math.PI * 2);
         ctx.stroke();
 
+        ctx.fillStyle = '#0a0a0a';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.fillRect(-32, -25, 74, 42);
+        ctx.strokeRect(-32, -25, 74, 42);
+
+        if (kickT > 7 && kickT < 14) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(5, -90, 95, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+        }
         ctx.restore();
     }
 
     function drawHeroHands(ctx, W, H, p) {
-        if (p.kickT > 0) drawKick(ctx, W, H, p.kickT);
+        drawKickBoot(ctx, W, H, p.kickT);
 
         const bx = Math.cos(p.bob) * 12;
         const by = Math.abs(Math.sin(p.bob)) * 9;
         const rec = p.shootT > 0 ? Math.sin((p.shootT / 14) * Math.PI) * 28 : 0;
         const rel = p.reloadT > 0 ? Math.sin((p.reloadT / 24) * Math.PI) * 70 : 0;
 
-        // Отрисовка бейсбольной биты
         if (p.wpn === 'bat') {
             const swing = p.shootT > 0 ? Math.sin((p.shootT / 18) * Math.PI) : 0;
             ctx.save();
-            ctx.translate(W * 0.68 + bx - swing * 195, H + 15 + by - swing * 55);
-            ctx.rotate(-0.22 - swing * 1.45);
+            ctx.translate(W * 0.68 + bx - swing * 190, H + 20 + by - swing * 45);
+            ctx.rotate(-0.35 - swing * 1.35);
 
-            // Сама деревянная бита
-            ctx.fillStyle = '#c8c8c8';
-            ctx.strokeStyle = '#000000';
-            ctx.lineWidth = 4.5;
-            ctx.beginPath();
-            ctx.moveTo(-14, 0);
-            ctx.lineTo(-26, -245);
-            ctx.quadraticCurveTo(-24, -272, 0, -274);
-            ctx.quadraticCurveTo(24, -272, 26, -245);
-            ctx.lineTo(14, 0);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            // Полосы на бите и обмотка рукояти
-            ctx.fillStyle = '#333333';
-            ctx.fillRect(-13, -38, 26, 38);
-            ctx.strokeRect(-13, -38, 26, 38);
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(-18, -155); ctx.lineTo(18, -155);
-            ctx.moveTo(-21, -185); ctx.lineTo(21, -185);
-            ctx.stroke();
-
-            // Две перчатки на рукояти биты
-            ctx.fillStyle = '#f5f5f5';
-            ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.ellipse(-4, -52, 28, 22, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.ellipse(4, -24, 28, 22, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-            // Рукав плаща
-            ctx.fillStyle = '#858585';
-            ctx.beginPath();
-            ctx.moveTo(-22, -5);
-            ctx.lineTo(160, 65);
-            ctx.lineTo(80, 110);
-            ctx.lineTo(-35, 25);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            // След от удара при взмахе
             if (swing > 0.35) {
-                ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+                ctx.strokeStyle = 'rgba(255,255,255,0.75)';
                 ctx.lineWidth = 5;
                 ctx.beginPath();
-                ctx.arc(0, -160, 115, 0.2, 1.35);
+                ctx.arc(-40, -180, 150, -0.3, 0.85);
                 ctx.stroke();
             }
+
+            ctx.fillStyle = '#c8c8c8';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-14, -20);
+            ctx.lineTo(-28, -260);
+            ctx.quadraticCurveTo(0, -285, 28, -260);
+            ctx.lineTo(14, -20);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#222';
+            ctx.fillRect(-15, -75, 30, 55);
+            ctx.strokeRect(-15, -75, 30, 55);
+            ctx.fillRect(-23, -210, 46, 10);
+
+            ctx.fillStyle = '#f5f5f5';
+            ctx.beginPath(); ctx.ellipse(-4, -55, 32, 24, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(4, -25, 34, 25, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#858585';
+            ctx.beginPath();
+            ctx.moveTo(-10, -5); ctx.lineTo(160, 60); ctx.lineTo(80, 110); ctx.lineTo(-30, 20);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
 
             ctx.restore();
             return;
@@ -368,7 +342,6 @@ window.GameArt = (function () {
             ctx.restore();
         }
 
-        // 1. Левый серый рукав плаща и левая пухлая перчатка
         ctx.fillStyle = '#858585';
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 4;
@@ -387,12 +360,12 @@ window.GameArt = (function () {
         ctx.fill();
         ctx.stroke();
 
-        const fList = [
+        const fList = new Array(
             { x: -92, y: -112, rx: 18, ry: 11, rot: -0.4 },
             { x: -84, y: -92, rx: 19, ry: 11, rot: -0.25 },
             { x: -82, y: -72, rx: 18, ry: 10, rot: -0.1 },
             { x: -88, y: -54, rx: 15, ry: 9, rot: 0.1 }
-        ];
+        );
         for (let i = 0; i < fList.length; i++) {
             const f = fList[i];
             ctx.beginPath();
@@ -408,7 +381,6 @@ window.GameArt = (function () {
         ctx.moveTo(-136, -72); ctx.lineTo(-112, -80);
         ctx.stroke();
 
-        // 2. Огнестрельное оружие
         ctx.lineWidth = 4;
         ctx.strokeStyle = '#000000';
 
@@ -511,7 +483,6 @@ window.GameArt = (function () {
             ctx.stroke();
         }
 
-        // 3. Правая рука и рукав
         ctx.fillStyle = '#f5f5f5';
         ctx.beginPath();
         ctx.ellipse(-28, -58, 36, 28, -0.4, 0, Math.PI * 2);
