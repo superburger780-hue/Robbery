@@ -1,0 +1,88 @@
+* { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+body {
+    margin: 0; background: #050505; display: flex; align-items: center;
+    justify-content: center; height: 100vh; width: 100vw; color: #f2f2f2;
+    font-family: 'Courier New', Courier, monospace; overflow: hidden;
+}
+#game-wrapper {
+    position: relative; width: 100%; max-width: 980px; aspect-ratio: 16 / 10;
+    max-height: 100vh; background: #000; border: 4px solid #222; overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,0,0,1);
+}
+canvas { width: 100%; height: 100%; display: block; filter: grayscale(100%) contrast(138%) brightness(96%); }
+#vignette {
+    position: absolute; inset: 0;
+    box-shadow: inset 0 0 95px rgba(0,0,0,0.96);
+    pointer-events: none; z-index: 5;
+}
+.hidden { display: none !important; }
+
+#hud-top {
+    position: absolute; top: 8px; left: 8px; right: 8px; z-index: 15;
+    display: flex; flex-wrap: wrap; gap: 5px; align-items: center; pointer-events: none;
+}
+.hud-badge {
+    background: rgba(0,0,0,0.82); border: 2px solid #e0e0e0;
+    padding: 4px 8px; font-size: 12px; font-weight: bold;
+}
+.hud-btn {
+    pointer-events: auto; background: #eee; color: #111; border: 2px solid #000;
+    padding: 4px 9px; font-family: inherit; font-weight: bold; font-size: 12px;
+    cursor: pointer; margin-left: auto;
+}
+.hud-btn + .hud-btn { margin-left: 4px; }
+
+.overlay-screen {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle, #1a1a1a 0%, #030303 100%);
+    z-index: 25; display: flex; align-items: center; justify-content: center; padding: 12px;
+}
+.film-border {
+    width: 100%; height: 100%; border: 10px double #e5e5e5; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; padding: 14px; text-align: center;
+}
+.tag-text { font-size: 12px; color: #aaa; letter-spacing: 3px; }
+.sub-text { font-size: 13px; color: #ccc; margin: 6px 0 16px; }
+#save-status { margin-top: 12px; font-size: 12px; color: #999; }
+
+h1 { font-size: clamp(34px, 6.5vw, 66px); letter-spacing: 10px; margin: 0; text-shadow: 4px 4px 0 #333; }
+h2 { font-size: clamp(17px, 2.8vw, 26px); margin: 0 0 10px 0; letter-spacing: 2px; }
+.story-box {
+    max-width: 660px; max-height: 52%; overflow-y: auto; font-size: 14px; line-height: 1.5;
+    margin-bottom: 14px; padding: 12px; border-top: 2px solid #888; border-bottom: 2px solid #888;
+    text-align: left; background: rgba(0,0,0,0.45);
+}
+.menu-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.btn {
+    background: #eee; color: #111; border: 3px solid #fff; padding: 10px 18px;
+    font-size: 14px; font-weight: bold; font-family: inherit; cursor: pointer;
+}
+.btn:active, .btn:hover { background: #111; color: #fff; }
+.btn:disabled { opacity: 0.35; pointer-events: none; }
+.chapters-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    width: 100%; max-width: 620px; margin-bottom: 14px;
+}
+
+#mobile-controls { position: absolute; inset: 0; z-index: 14; pointer-events: none; }
+#left-touch-zone { position: absolute; top: 45px; bottom: 0; left: 0; width: 45%; pointer-events: auto; touch-action: none; }
+#joystick-base {
+    position: absolute; bottom: 24px; left: 24px; width: 115px; height: 115px;
+    border-radius: 50%; background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.45); pointer-events: none;
+}
+#joystick-knob {
+    position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+    border-radius: 50%; background: rgba(255,255,255,0.88); border: 2px solid #000;
+}
+#right-look-zone { position: absolute; top: 45px; bottom: 0; right: 0; width: 55%; pointer-events: auto; touch-action: none; }
+#action-buttons {
+    position: absolute; bottom: 20px; right: 20px; z-index: 16;
+    display: flex; align-items: flex-end; gap: 10px; pointer-events: auto;
+}
+.mob-btn {
+    border-radius: 50%; background: rgba(255,255,255,0.24); border: 3px solid rgba(255,255,255,0.88);
+    color: #fff; font-family: inherit; font-weight: bold; touch-action: none;
+}
+.mob-btn:active { background: #fff; color: #000; }
+.mob-btn.big { width: 84px; height: 84px; font-size: 14px; }
+.mob-btn.small { width: 52px; height: 52px; font-size: 11px; }
