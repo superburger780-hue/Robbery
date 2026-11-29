@@ -1,393 +1,234 @@
-window.GameArt = (function () {
-    function inkLine(g, x1, y1, x2, y2, w) {
-        g.strokeStyle = '#0d0d0d';
-        g.lineWidth = w || 2;
-        g.beginPath();
-        g.moveTo(x1, y1);
-        const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * 2.5;
-        const my = (y1 + y2) / 2 + (Math.random() - 0.5) * 2.5;
-        g.quadraticCurveTo(mx, my, x2, y2);
-        g.stroke();
-    }
-
-    const TEX = {};
-    function getWallTex(style, variant) {
-        const key = (style || 'alley') + '_' + variant;
-        if (TEX[key]) return TEX[key];
-        const isStreet = (style === 'alley' || style === 'docks');
-        const S = 128, TH = isStreet ? 256 : 128;
-        const c = document.createElement('canvas');
-        c.width = S; c.height = TH;
-        const g = c.getContext('2d');
-
-        g.fillStyle = '#cfcfcf';
-        g.fillRect(0, 0, S, TH);
-
-        if (style === 'alley') {
-            g.fillStyle = '#8e8e8e';
-            g.fillRect(0, 0, S, TH);
-            for (let y = 0; y < TH; y += 16) {
-                inkLine(g, 0, y, S, y, 2);
-                const off = (y / 16) % 2 ? 16 : 0;
-                for (let x = off; x < S; x += 32) {
-                    inkLine(g, x, y, x, y + 16, 1.8);
-                    if ((x + y) % 64 === 0) {
-                        g.fillStyle = '#555';
-                        g.fillRect(x + 2, y + 2, 28, 12);
-                    }
-                }
-            }
-            g.fillStyle = '#222'; g.fillRect(0, 0, S, 12);
-            inkLine(g, 0, 12, S, 12, 4);
-            inkLine(g, 0, 128, S, 128, 3.5);
-            inkLine(g, 0, 192, S, 192, 3.5);
-
-            const floors = new Array(24, 78, 138);
-            for (let f = 0; f < floors.length; f++) {
-                const wy = floors[f];
-                for (let wx = 18; wx <= 78; wx += 54) {
-                    const lit = ((wx + wy + variant * 31) % 3 !== 0);
-                    g.fillStyle = '#111'; g.fillRect(wx - 3, wy - 3, 38, 42);
-                    g.fillStyle = lit ? '#f5f5f5' : '#2a2a2a';
-                    g.fillRect(wx, wy, 32, 36);
-                    inkLine(g, wx + 16, wy, wx + 16, wy + 36, 2.5);
-                    inkLine(g, wx, wy + 18, wx + 32, wy + 18, 2.5);
-                    g.fillStyle = '#181818'; g.fillRect(wx - 5, wy + 36, 42, 5);
-                }
-            }
-            if (variant === 1) {
-                g.fillStyle = '#141414'; g.fillRect(36, 198, 56, 58);
-                g.fillStyle = '#e5e5e5'; g.fillRect(42, 204, 44, 34);
-                inkLine(g, 64, 204, 64, 238, 2.5);
-            } else {
-                g.strokeStyle = '#111'; g.lineWidth = 3;
-                g.strokeRect(10, 20, 24, 210);
-                for (let ly = 30; ly < 225; ly += 14) inkLine(g, 10, ly, 34, ly, 2);
-            }
-        } else if (style === 'docks') {
-            g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, S, TH);
-            for (let x = 0; x < S; x += 21) {
-                g.fillStyle = (x / 21) % 2 ? '#858585' : '#adadad';
-                g.fillRect(x, 0, 21, TH);
-                inkLine(g, x, 0, x, TH, 2.5);
-            }
-            g.fillStyle = '#1c1c1c'; g.fillRect(0, 0, S, 14);
-            inkLine(g, 0, 128, S, 128, 4);
-            const wyList = new Array(26, 76, 142);
-            for (let i = 0; i < wyList.length; i++) {
-                const wy = wyList[i];
-                g.fillStyle = '#111'; g.fillRect(22, wy, 84, 36);
-                g.fillStyle = i === 1 ? '#efefef' : '#333';
-                g.fillRect(26, wy + 4, 76, 28);
-                inkLine(g, 52, wy + 4, 52, wy + 32, 2);
-                inkLine(g, 78, wy + 4, 78, wy + 32, 2);
-            }
-        } else if (style === 'club') {
-            g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, S, 76);
-            for (let x = 0; x < S; x += 16) {
-                g.fillStyle = x % 32 === 0 ? '#b0b0b0' : '#e4e4e4';
-                g.fillRect(x, 0, 16, 76);
-                inkLine(g, x, 0, x, 76, 1.5);
-            }
-            g.fillStyle = '#4a4a4a'; g.fillRect(0, 76, S, 52);
-            inkLine(g, 0, 76, S, 76, 4);
-            for (let x = 8; x < S; x += 32) {
-                g.strokeStyle = '#111'; g.lineWidth = 2.5;
-                g.strokeRect(x, 84, 24, 36);
-                g.strokeRect(x + 4, 88, 16, 28);
-            }
-            if (variant === 1) {
-                g.fillStyle = '#111'; g.fillRect(38, 16, 52, 46);
-                g.fillStyle = '#fff'; g.fillRect(43, 21, 42, 36);
-                g.fillStyle = '#111'; g.font = 'bold 24px Courier New'; g.textAlign = 'center';
-                g.fillText('♠', 64, 47);
-            }
-        } else if (style === 'station') {
-            g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, S, S);
-            g.fillStyle = '#444'; g.fillRect(0, 92, S, 36);
-            inkLine(g, 0, 92, S, 92, 3.5);
-            g.fillStyle = '#1a1a1a';
-            g.beginPath(); g.arc(64, 44, 34, Math.PI, 0); g.lineTo(98, 86); g.lineTo(30, 86); g.closePath(); g.fill();
-            g.fillStyle = '#f4f4f4';
-            g.beginPath(); g.arc(64, 44, 29, Math.PI, 0); g.lineTo(93, 82); g.lineTo(35, 82); g.closePath(); g.fill();
-            inkLine(g, 64, 15, 64, 82, 2.5); inkLine(g, 35, 48, 93, 48, 2.5);
-        } else if (style === 'industrial') {
-            g.fillStyle = '#8c8c8c'; g.fillRect(0, 0, S, S);
-            inkLine(g, 0, 64, S, 64, 3); inkLine(g, 64, 0, 64, S, 3);
-            g.fillStyle = '#111';
-            for (let rx = 10; rx < S; rx += 22) {
-                g.beginPath(); g.arc(rx, 8, 2.2, 0, Math.PI * 2); g.arc(rx, 56, 2.2, 0, Math.PI * 2);
-                g.arc(rx, 72, 2.2, 0, Math.PI * 2); g.arc(rx, 120, 2.2, 0, Math.PI * 2); g.fill();
-            }
-            if (variant === 1) {
-                g.fillStyle = '#333'; g.fillRect(18, 0, 14, S);
-                inkLine(g, 18, 0, 18, S, 2.5); inkLine(g, 32, 0, 32, S, 2.5);
-            }
-        } else {
-            g.fillStyle = '#ededed'; g.fillRect(0, 0, S, S);
-            g.strokeStyle = '#777'; g.lineWidth = 1.8;
-            g.beginPath(); g.moveTo(0, 20); g.bezierCurveTo(40, 10, 70, 60, 128, 45); g.stroke();
-            g.beginPath(); g.moveTo(20, 128); g.bezierCurveTo(55, 80, 90, 95, 115, 0); g.stroke();
-            inkLine(g, 0, 14, S, 14, 3); inkLine(g, 0, 112, S, 112, 3);
-        }
-
-        for (let i = 0; i < (isStreet ? 280 : 160); i++) {
-            g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.22)';
-            g.fillRect(Math.random() * S, Math.random() * TH, 1.5, 1.5);
-        }
-        TEX[key] = c;
-        return c;
-    }
-
-    function drawCardEnemy(ctx, sx, sy, sz, e) {
-        const dead = !e.alive && e.deadT > 0, dp = dead ? (25 - e.deadT) / 25 : 0;
-        const b = dead ? -dp * sz * 0.6 : Math.sin(e.bob) * sz * 0.05;
-        const sc = e.type === 'boss' ? 1.25 : 1.0;
-        const cw = sz * 0.46 * sc, ch = sz * 0.68 * sc;
-
-        ctx.save(); ctx.translate(sx, sy + b);
-        if (dead) { ctx.rotate(dp * Math.PI * 2); ctx.globalAlpha = 1 - dp; }
-
-        const leg = Math.sin(e.bob) * cw * 0.12;
-        const ink = e.flash ? '#fff' : '#111';
-        const paper = e.flash ? '#111' : '#f4f4f4';
-
-        ctx.strokeStyle = ink; ctx.lineWidth = Math.max(3, cw * 0.09); ctx.beginPath();
-        ctx.moveTo(-cw * 0.22, ch * 0.42); ctx.quadraticCurveTo(-cw * 0.3 + leg, ch * 0.58, -cw * 0.25, ch * 0.72);
-        ctx.moveTo(cw * 0.22, ch * 0.42); ctx.quadraticCurveTo(cw * 0.3 - leg, ch * 0.58, cw * 0.25, ch * 0.72);
-        ctx.stroke();
-
-        ctx.fillStyle = ink; ctx.beginPath();
-        ctx.ellipse(-cw * 0.28, ch * 0.73, cw * 0.16, ch * 0.05, 0, 0, Math.PI * 2);
-        ctx.ellipse(cw * 0.28, ch * 0.73, cw * 0.16, ch * 0.05, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = paper; ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2, cw * 0.05);
-        ctx.fillRect(-cw / 2, -ch * 0.38, cw, ch * 0.82);
-        ctx.strokeRect(-cw / 2, -ch * 0.38, cw, ch * 0.82);
-
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(-cw * 0.42, -ch * 0.31, cw * 0.84, ch * 0.68);
-
-        const rank = e.type === 'boss' ? 'A♠' : (e.type === 'enforcer' ? 'K♣' : 'J♠');
-        ctx.fillStyle = ink;
-        ctx.font = `bold ${Math.max(10, Math.floor(cw * 0.22))}px Courier New`;
-        ctx.textAlign = 'left';
-        ctx.fillText(rank, -cw * 0.4, -ch * 0.16);
-
-        ctx.beginPath();
-        ctx.arc(-cw * 0.13, -ch * 0.04, cw * 0.09, 0.3, Math.PI * 1.7); ctx.lineTo(-cw * 0.13, -ch * 0.04); ctx.fill();
-        ctx.beginPath();
-        ctx.arc(cw * 0.13, -ch * 0.04, cw * 0.09, 0.3, Math.PI * 1.7); ctx.lineTo(cw * 0.13, -ch * 0.04); ctx.fill();
-
-        ctx.lineWidth = Math.max(2, cw * 0.04);
-        ctx.beginPath();
-        ctx.moveTo(-cw * 0.24, -ch * 0.13); ctx.lineTo(-cw * 0.04, -ch * 0.09);
-        ctx.moveTo(cw * 0.24, -ch * 0.13); ctx.lineTo(cw * 0.04, -ch * 0.09);
-        ctx.arc(0, ch * 0.08, cw * 0.18, 0.15, Math.PI - 0.15);
-        ctx.stroke();
-
-        ctx.font = `bold ${Math.max(14, Math.floor(cw * 0.42))}px Courier New`;
-        ctx.textAlign = 'center';
-        ctx.fillText(e.type === 'boss' ? '♠' : '♣', 0, ch * 0.32);
-
-        ctx.fillStyle = ink;
-        ctx.beginPath(); ctx.ellipse(0, -ch * 0.4, cw * 0.58, ch * 0.05, -0.08, 0, Math.PI * 2); ctx.fill();
-        ctx.fillRect(-cw * 0.34, -ch * 0.58, cw * 0.68, ch * 0.18);
-        ctx.fillStyle = paper; ctx.fillRect(-cw * 0.34, -ch * 0.46, cw * 0.68, ch * 0.035);
-
-        ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2.5, cw * 0.07);
-        ctx.beginPath(); ctx.moveTo(cw * 0.46, ch * 0.05); ctx.quadraticCurveTo(cw * 0.68, ch * 0.15, cw * 0.62, ch * 0.22); ctx.stroke();
-
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cw * 0.62, ch * 0.22, cw * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#000'; ctx.fillRect(cw * 0.56, ch * 0.16, cw * 0.28, ch * 0.06);
-
-        if (e.type === 'boss' && e.alive) {
-            ctx.fillStyle = '#000'; ctx.fillRect(-cw * 0.55, -ch * 0.72, cw * 1.1, 8);
-            ctx.fillStyle = '#fff'; ctx.fillRect(-cw * 0.52, -ch * 0.71, cw * 1.04 * (e.hp / e.maxHp), 6);
-        }
-        ctx.restore();
-    }
-
+    // Руки и оружие точь-в-точь как на скриншоте MOUSE: P.I. For Hire
     function drawHeroHands(ctx, W, H, p) {
-        const bx = Math.cos(p.bob) * 14;
-        const by = Math.abs(Math.sin(p.bob)) * 11;
-        const rec = p.shootT > 0 ? Math.sin((p.shootT / 14) * Math.PI) * 32 : 0;
-        const rel = p.reloadT > 0 ? Math.sin((p.reloadT / 24) * Math.PI) * 75 : 0;
+        const bx = Math.cos(p.bob) * 12;
+        const by = Math.abs(Math.sin(p.bob)) * 9;
+        const rec = p.shootT > 0 ? Math.sin((p.shootT / 14) * Math.PI) * 28 : 0;
+        const rel = p.reloadT > 0 ? Math.sin((p.reloadT / 24) * Math.PI) * 70 : 0;
 
         ctx.save();
-        ctx.translate(W * 0.65 + bx, H + 10 + by - rec + rel);
-        if (p.shootT > 0) ctx.rotate(-0.11);
-        if (p.reloadT > 0) ctx.rotate(0.38);
+        ctx.translate(W * 0.62 + bx, H + 12 + by + rec * 0.4 + rel);
+        if (p.shootT > 0) ctx.rotate(-0.14);
+        if (p.reloadT > 0) ctx.rotate(0.35);
 
+        // Вспышка выстрела у дульного среза (ближе к центру прицела)
         if (p.shootT > 3) {
-            const fy = p.wpn === 'revolver' ? -168 : -198;
+            ctx.save();
+            ctx.translate(-95, -185);
             ctx.fillStyle = '#ffffff';
             ctx.strokeStyle = '#000000';
             ctx.lineWidth = 3.5;
             ctx.beginPath();
             for (let i = 0; i < 12; i++) {
-                const r = i % 2 === 0 ? 74 : 26;
+                const r = i % 2 === 0 ? 68 : 24;
                 const a = (i * Math.PI) / 6;
-                ctx.lineTo(Math.cos(a) * r - 28, Math.sin(a) * r + fy);
+                ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
             }
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
+            ctx.restore();
         }
 
-        if (p.wpn === 'ak47' || p.reloadT > 0) {
-            ctx.strokeStyle = '#0d0d0d';
-            ctx.lineWidth = 34;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(-210, 40);
-            ctx.quadraticCurveTo(-140, -60, -52, -135);
-            ctx.stroke();
-
-            ctx.fillStyle = '#f4f4f4';
-            ctx.strokeStyle = '#000000';
-            ctx.lineWidth = 3.5;
-            ctx.beginPath();
-            ctx.ellipse(-62, -124, 22, 13, -0.7, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.arc(-44, -142, 26, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-
-            for (let f = 0; f < 3; f++) {
-                ctx.beginPath();
-                ctx.ellipse(-28, -152 + f * 10, 13, 6, 0.1, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-            }
-        }
-
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 4;
-
-        if (p.wpn === 'revolver') {
-            ctx.fillStyle = '#383838';
-            ctx.beginPath();
-            ctx.roundRect(-48, -108, 40, 42, 8);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#111111';
-            ctx.fillRect(-40, -102, 7, 30);
-            ctx.fillRect(-23, -102, 7, 30);
-
-            ctx.fillStyle = '#222222';
-            ctx.beginPath();
-            ctx.roundRect(-39, -165, 22, 62, 5);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(-35, -158, 4, 48);
-
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(-32, -173, 8, 9);
-        } else {
-            ctx.fillStyle = '#cccccc';
-            ctx.beginPath();
-            ctx.moveTo(-12, -55);
-            ctx.lineTo(36, 15);
-            ctx.lineTo(-4, 22);
-            ctx.lineTo(-32, -52);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#1d1d1d';
-            ctx.beginPath();
-            ctx.moveTo(-36, -105);
-            ctx.quadraticCurveTo(-86, -98, -102, -62);
-            ctx.lineTo(-80, -52);
-            ctx.quadraticCurveTo(-66, -82, -36, -86);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(-45, -96);
-            ctx.quadraticCurveTo(-75, -90, -88, -64);
-            ctx.stroke();
-
-            ctx.strokeStyle = '#000000';
-            ctx.lineWidth = 4;
-            ctx.fillStyle = '#2b2b2b';
-            ctx.beginPath();
-            ctx.roundRect(-38, -132, 26, 82, 6);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#f5f5f5';
-            ctx.fillRect(-15, -110, 8, 28);
-            ctx.strokeRect(-15, -110, 8, 28);
-
-            ctx.fillStyle = '#cccccc';
-            ctx.beginPath();
-            ctx.roundRect(-41, -166, 32, 38, 6);
-            ctx.fill();
-            ctx.stroke();
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(-34, -154); ctx.lineTo(-16, -154);
-            ctx.moveTo(-34, -142); ctx.lineTo(-16, -142);
-            ctx.stroke();
-
-            ctx.lineWidth = 4;
-            ctx.fillStyle = '#1f1f1f';
-            ctx.fillRect(-31, -198, 12, 34);
-            ctx.strokeRect(-31, -198, 12, 34);
-            ctx.fillRect(-36, -195, 22, 6);
-        }
-
-        ctx.strokeStyle = '#0d0d0d';
-        ctx.lineWidth = 38;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(85, 65);
-        ctx.quadraticCurveTo(35, 5, -18, -36);
-        ctx.stroke();
-
-        ctx.fillStyle = '#f4f4f4';
+        // 1. ЛЕВАЯ РУКА (поддерживает оружие слева, как на скриншоте)
+        // Серый рукав плаща слева снизу
+        ctx.fillStyle = '#858585';
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.ellipse(-6, -24, 26, 15, 0.65, 0, Math.PI * 2);
+        ctx.moveTo(-260, 20);
+        ctx.quadraticCurveTo(-210, -45, -155, -75);
+        ctx.lineTo(-125, -35);
+        ctx.quadraticCurveTo(-175, 0, -210, 30);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#ffffff';
+        // Пухлая белая левая перчатка с тремя чёрными вытачками и крупными пальцами
+        ctx.fillStyle = '#f5f5f5';
         ctx.beginPath();
-        ctx.arc(-25, -48, 34, 0, Math.PI * 2);
+        ctx.ellipse(-122, -78, 44, 34, -0.35, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        for (let f = 0; f < 3; f++) {
+        // Пальцы левой перчатки, обхватывающие оружие сбоку
+        const fingers = [
+            { x: -92, y: -112, rx: 18, ry: 11, rot: -0.4 },
+            { x: -84, y: -92, rx: 19, ry: 11, rot: -0.25 },
+            { x: -82, y: -72, rx: 18, ry: 10, rot: -0.1 },
+            { x: -88, y: -54, rx: 15, ry: 9, rot: 0.1 }
+        ];
+        fingers.forEach(f => {
             ctx.beginPath();
-            ctx.ellipse(-48, -56 + f * 12, 13, 6.5, -0.15, 0, Math.PI * 2);
+            ctx.ellipse(f.x, f.y, f.rx, f.ry, f.rot, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
-        }
+        });
 
+        // Чёрные линии на тыльной стороне левой перчатки
         ctx.lineWidth = 3.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-33, -64); ctx.lineTo(-29, -42);
-        ctx.moveTo(-22, -67); ctx.lineTo(-21, -42);
-        ctx.moveTo(-11, -63); ctx.lineTo(-14, -42);
+        ctx.moveTo(-142, -88); ctx.lineTo(-118, -96);
+        ctx.moveTo(-136, -72); ctx.lineTo(-112, -80);
+        ctx.stroke();
+
+        // 2. ОРУЖИЕ В ПЕРСПЕКТИВЕ (идёт от правого нижнего угла к центру экрана)
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#000000';
+
+        if (p.wpn === 'revolver') {
+            // Массивный дутый ствол револьвера в перспективе (сужается к прицелу)
+            ctx.fillStyle = '#4a4a4a';
+            ctx.beginPath();
+            ctx.moveTo(-98, -172); // дульный срез (дальше)
+            ctx.lineTo(-76, -182);
+            ctx.lineTo(-10, -110); // казённая часть (ближе)
+            ctx.lineTo(-55, -85);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Светлый верхний блик вдоль ствола
+            ctx.fillStyle = '#787878';
+            ctx.beginPath();
+            ctx.moveTo(-92, -174);
+            ctx.lineTo(-80, -180);
+            ctx.lineTo(-22, -118);
+            ctx.lineTo(-38, -110);
+            ctx.closePath();
+            ctx.fill();
+
+            // Высокая мушка на конце ствола
+            ctx.fillStyle = '#2b2b2b';
+            ctx.beginPath();
+            ctx.moveTo(-95, -173);
+            ctx.lineTo(-98, -188);
+            ctx.lineTo(-86, -184);
+            ctx.lineTo(-84, -176);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Крупный мультяшный курок и задник рамки справа (как на скриншоте)
+            ctx.fillStyle = '#3d3d3d';
+            ctx.beginPath();
+            ctx.ellipse(-26, -108, 34, 42, -0.45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Спица курка
+            ctx.fillStyle = '#5c5c5c';
+            ctx.beginPath();
+            ctx.moveTo(-18, -135);
+            ctx.quadraticCurveTo(4, -152, 12, -132);
+            ctx.lineTo(-4, -118);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        } else {
+            // АК-47 в таком же перспективном ракурсе (от плеча к прицелу)
+            // Изогнутый чёрный рожок снизу-слева
+            ctx.fillStyle = '#1f1f1f';
+            ctx.beginPath();
+            ctx.moveTo(-70, -115);
+            ctx.quadraticCurveTo(-135, -90, -148, -42);
+            ctx.lineTo(-122, -32);
+            ctx.quadraticCurveTo(-110, -72, -52, -92);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Светлое деревянное цевьё в перспективе
+            ctx.fillStyle = '#c4c4c4';
+            ctx.beginPath();
+            ctx.moveTo(-95, -162);
+            ctx.lineTo(-75, -174);
+            ctx.lineTo(-42, -132);
+            ctx.lineTo(-68, -118);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Ствол и газоотводная трубка к прицелу
+            ctx.fillStyle = '#2b2b2b';
+            ctx.beginPath();
+            ctx.moveTo(-115, -192);
+            ctx.lineTo(-103, -198);
+            ctx.lineTo(-78, -168);
+            ctx.lineTo(-92, -160);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Мушка АК-47
+            ctx.fillRect(-115, -204, 8, 12);
+            ctx.strokeRect(-115, -204, 8, 12);
+
+            // Массивная ствольная коробка ближе к камере
+            ctx.fillStyle = '#383838';
+            ctx.beginPath();
+            ctx.moveTo(-68, -120);
+            ctx.lineTo(-35, -138);
+            ctx.lineTo(15, -75);
+            ctx.lineTo(-28, -52);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Светлый затвор справа
+            ctx.fillStyle = '#f2f2f2';
+            ctx.beginPath();
+            ctx.moveTo(-36, -122);
+            ctx.lineTo(-26, -128);
+            ctx.lineTo(-8, -104);
+            ctx.lineTo(-18, -98);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // 3. ПРАВАЯ РУКА (крупный серый рукав плаща и белая манжета с пуговицей, как на скриншоте)
+        // Белая перчатка правой руки, держащая рукоятку
+        ctx.fillStyle = '#f5f5f5';
+        ctx.beginPath();
+        ctx.ellipse(-28, -58, 36, 28, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Белая манжета с характерным треугольным вырезом и чёрной пуговицей (точь-в-точь как на фото!)
+        ctx.fillStyle = '#e8e8e8';
+        ctx.beginPath();
+        ctx.moveTo(-38, -28);
+        ctx.lineTo(18, -68);
+        ctx.lineTo(48, -22);
+        ctx.lineTo(-8, 15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Чёрная пуговица на манжете
+        ctx.fillStyle = '#111111';
+        ctx.beginPath();
+        ctx.arc(8, -24, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Широкий серый рукав плаща, уходящий в правый нижний угол экрана
+        ctx.fillStyle = '#858585';
+        ctx.beginPath();
+        ctx.moveTo(-25, -10);
+        ctx.quadraticCurveTo(10, -45, 42, -55);
+        ctx.lineTo(240, 35);
+        ctx.lineTo(110, 80);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Складка на сером рукаве
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(45, -22);
+        ctx.quadraticCurveTo(95, -5, 145, 22);
         ctx.stroke();
 
         ctx.restore();
     }
-
-    return { getWallTex, drawCardEnemy, drawHeroHands };
-})();
