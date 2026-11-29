@@ -210,5 +210,184 @@ window.GameArt = (function () {
         ctx.restore();
     }
 
-    return { getWallTex, drawCardEnemy };
+    function drawHeroHands(ctx, W, H, p) {
+        const bx = Math.cos(p.bob) * 14;
+        const by = Math.abs(Math.sin(p.bob)) * 11;
+        const rec = p.shootT > 0 ? Math.sin((p.shootT / 14) * Math.PI) * 32 : 0;
+        const rel = p.reloadT > 0 ? Math.sin((p.reloadT / 24) * Math.PI) * 75 : 0;
+
+        ctx.save();
+        ctx.translate(W * 0.65 + bx, H + 10 + by - rec + rel);
+        if (p.shootT > 0) ctx.rotate(-0.11);
+        if (p.reloadT > 0) ctx.rotate(0.38);
+
+        if (p.shootT > 3) {
+            const fy = p.wpn === 'revolver' ? -168 : -198;
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            for (let i = 0; i < 12; i++) {
+                const r = i % 2 === 0 ? 74 : 26;
+                const a = (i * Math.PI) / 6;
+                ctx.lineTo(Math.cos(a) * r - 28, Math.sin(a) * r + fy);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        if (p.wpn === 'ak47' || p.reloadT > 0) {
+            ctx.strokeStyle = '#0d0d0d';
+            ctx.lineWidth = 34;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-210, 40);
+            ctx.quadraticCurveTo(-140, -60, -52, -135);
+            ctx.stroke();
+
+            ctx.fillStyle = '#f4f4f4';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.ellipse(-62, -124, 22, 13, -0.7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(-44, -142, 26, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            for (let f = 0; f < 3; f++) {
+                ctx.beginPath();
+                ctx.ellipse(-28, -152 + f * 10, 13, 6, 0.1, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 4;
+
+        if (p.wpn === 'revolver') {
+            ctx.fillStyle = '#383838';
+            ctx.beginPath();
+            ctx.roundRect(-48, -108, 40, 42, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#111111';
+            ctx.fillRect(-40, -102, 7, 30);
+            ctx.fillRect(-23, -102, 7, 30);
+
+            ctx.fillStyle = '#222222';
+            ctx.beginPath();
+            ctx.roundRect(-39, -165, 22, 62, 5);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-35, -158, 4, 48);
+
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(-32, -173, 8, 9);
+        } else {
+            ctx.fillStyle = '#cccccc';
+            ctx.beginPath();
+            ctx.moveTo(-12, -55);
+            ctx.lineTo(36, 15);
+            ctx.lineTo(-4, 22);
+            ctx.lineTo(-32, -52);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1d1d1d';
+            ctx.beginPath();
+            ctx.moveTo(-36, -105);
+            ctx.quadraticCurveTo(-86, -98, -102, -62);
+            ctx.lineTo(-80, -52);
+            ctx.quadraticCurveTo(-66, -82, -36, -86);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-45, -96);
+            ctx.quadraticCurveTo(-75, -90, -88, -64);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 4;
+            ctx.fillStyle = '#2b2b2b';
+            ctx.beginPath();
+            ctx.roundRect(-38, -132, 26, 82, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f5f5f5';
+            ctx.fillRect(-15, -110, 8, 28);
+            ctx.strokeRect(-15, -110, 8, 28);
+
+            ctx.fillStyle = '#cccccc';
+            ctx.beginPath();
+            ctx.roundRect(-41, -166, 32, 38, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-34, -154); ctx.lineTo(-16, -154);
+            ctx.moveTo(-34, -142); ctx.lineTo(-16, -142);
+            ctx.stroke();
+
+            ctx.lineWidth = 4;
+            ctx.fillStyle = '#1f1f1f';
+            ctx.fillRect(-31, -198, 12, 34);
+            ctx.strokeRect(-31, -198, 12, 34);
+            ctx.fillRect(-36, -195, 22, 6);
+        }
+
+        ctx.strokeStyle = '#0d0d0d';
+        ctx.lineWidth = 38;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(85, 65);
+        ctx.quadraticCurveTo(35, 5, -18, -36);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f4f4f4';
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(-6, -24, 26, 15, 0.65, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-25, -48, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        for (let f = 0; f < 3; f++) {
+            ctx.beginPath();
+            ctx.ellipse(-48, -56 + f * 12, 13, 6.5, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-33, -64); ctx.lineTo(-29, -42);
+        ctx.moveTo(-22, -67); ctx.lineTo(-21, -42);
+        ctx.moveTo(-11, -63); ctx.lineTo(-14, -42);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    return { getWallTex, drawCardEnemy, drawHeroHands };
 })();
