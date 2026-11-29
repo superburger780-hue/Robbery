@@ -57,7 +57,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 const off = (y / 16) % 2 ? 16 : 0;
                 for (let x = off; x < S; x += 32) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 16); g.stroke(); }
             }
-            const floors = [24, 78, 138];
+            const floors = new Array(24, 78, 138);
             for (let f = 0; f < floors.length; f++) {
                 for (let wx = 18; wx <= 78; wx += 54) {
                     const lit = ((wx + floors[f] + variant * 31) % 3 !== 0);
@@ -81,8 +81,8 @@ window.addEventListener('DOMContentLoaded', () => {
         return c;
     }
 
-    let gameState = 'MENU', chIdx = 0, unlocked = 0, clues = [];
-    let map = [], enemies = [], parts = [];
+    let gameState = 'MENU', chIdx = 0, unlocked = 0, clues = new Array();
+    let map = new Array(), enemies = new Array(), parts = new Array();
     let dmgFlash = 0, toastMsg = '', toastTime = 0, sceneCb = null, tick = 0;
     let ambushDone = false, currentAmbush = null;
 
@@ -96,11 +96,11 @@ window.addEventListener('DOMContentLoaded', () => {
     const toast = msg => { toastMsg = msg; toastTime = 150; };
 
     function save() {
-        try { localStorage.setItem('razboy_v15', JSON.stringify({ ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp, sc: p.score, ak: p.hasAK, am: p.ammo, cl: clues })); } catch (e) {}
+        try { localStorage.setItem('razboy_v16', JSON.stringify({ ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp, sc: p.score, ak: p.hasAK, am: p.ammo, cl: clues })); } catch (e) {}
     }
 
     function load() {
-        try { const raw = localStorage.getItem('razboy_v15'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+        try { const raw = localStorage.getItem('razboy_v16'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
     }
 
     function updateMenu() {
@@ -140,7 +140,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const c = CHAPTERS[chIdx];
         map = c.rawMap.map(r => r.split('').map(Number));
         p.x = c.start.x; p.y = c.start.y; p.dir = c.start.dir;
-        p.shootT = 0; p.reloadT = 0; parts = []; ambushDone = false;
+        p.shootT = 0; p.reloadT = 0; parts = new Array(); ambushDone = false;
 
         if (chIdx === 1) {
             currentAmbush = {
@@ -169,14 +169,14 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     $('btn-new-game').onclick = () => {
-        chIdx = 0; unlocked = 0; clues = [];
+        chIdx = 0; unlocked = 0; clues = new Array();
         Object.assign(p, { hp: 100, score: 0, hasAK: false, wpn: 'revolver', magR: 6, magAK: 30, ammo: 30 });
         save(); showIntro();
     };
     $('btn-continue').onclick = () => {
         const s = load(); if (!s) return $('btn-new-game').click();
         chIdx = s.ch || 0; unlocked = Math.max(unlocked, s.unl || chIdx);
-        clues = Array.isArray(s.cl) ? s.cl : [];
+        clues = Array.isArray(s.cl) ? s.cl : new Array();
         Object.assign(p, { hp: s.hp || 100, score: s.sc || 0, hasAK: !!s.ak, ammo: s.am || 30 });
         showIntro();
     };
@@ -326,7 +326,7 @@ window.addEventListener('DOMContentLoaded', () => {
         fireHold = false; const fin = CHAPTERS[chIdx], next = chIdx + 1;
         if (next >= CHAPTERS.length) {
             showScene('ФИНАЛ', fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ', () => {
-                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_v15');
+                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_v16');
                 $('end-title').textContent = 'ДЕЛО ЗАКРЫТО!'; $('end-text').textContent = `Синдикат разгромлен! Улик: ${clues.length}/6. Счет: ${p.score}`;
                 $('btn-retry').classList.add('hidden'); $('screen-end').classList.remove('hidden');
             });
@@ -385,7 +385,6 @@ window.addEventListener('DOMContentLoaded', () => {
         ctx.restore();
     }
 
-    // Руки ГГ точь-в-точь как на скриншоте MOUSE (серые рукава плаща, манжета с пуговицей, две белые перчатки)
     function drawHeroHands() {
         const bx = Math.cos(p.bob) * 12, by = Math.abs(Math.sin(p.bob)) * 9;
         const rec = p.shootT > 0 ? Math.sin((p.shootT / 14) * Math.PI) * 28 : 0;
@@ -410,10 +409,14 @@ window.addEventListener('DOMContentLoaded', () => {
 
         ctx.fillStyle = '#f5f5f5';
         ctx.beginPath(); ctx.ellipse(-122, -78, 44, 34, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        const fList = [{ x: -92, y: -112, rx: 18, ry: 11, rot: -0.4 }, { x: -84, y: -92, rx: 19, ry: 11, rot: -0.25 }, { x: -82, y: -72, rx: 18, ry: 10, rot: -0.1 }, { x: -88, y: -54, rx: 15, ry: 9, rot: 0.1 }];
+        const fList = new Array(
+            { x: -92, y: -112, rx: 18, ry: 11, rot: -0.4 },
+            { x: -84, y: -92, rx: 19, ry: 11, rot: -0.25 },
+            { x: -82, y: -72, rx: 18, ry: 10, rot: -0.1 },
+            { x: -88, y: -54, rx: 15, ry: 9, rot: 0.1 }
+        );
         for (let i = 0; i < fList.length; i++) { const f = fList[i]; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.rx, f.ry, f.rot, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
 
-        // Оружие в перспективе (как на скриншоте MOUSE)
         if (p.wpn === 'revolver') {
             ctx.fillStyle = '#4a4a4a';
             ctx.beginPath(); ctx.moveTo(-98, -172); ctx.lineTo(-76, -182); ctx.lineTo(-10, -110); ctx.lineTo(-55, -85); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -487,9 +490,9 @@ window.addEventListener('DOMContentLoaded', () => {
             prevKey = cKey;
         }
 
-        const sp = [];
+        const sp = new Array();
         enemies.forEach(e => { if (e.alive || e.deadT > 0) sp.push({ t: 'e', o: e, x: e.x, y: e.y }); });
-        const propsList = ch.props ? ch.props.slice() : [];
+        const propsList = ch.props ? ch.props.slice() : new Array();
         if (currentAmbush && !propsList.some(pr => pr.type === 'bar_table')) propsList.push({ x: currentAmbush.tableX, y: currentAmbush.tableY, type: 'bar_table' });
         propsList.forEach(pr => sp.push({ t: 'p', pt: pr.type, x: pr.x, y: pr.y }));
         for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) if (map[y][x] >= 2 && map[y][x] <= 5) sp.push({ t: 'i', it: map[y][x], x: x + 0.5, y: y + 0.5 });
