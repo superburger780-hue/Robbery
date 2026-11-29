@@ -54,7 +54,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function save() {
         try {
-            localStorage.setItem('razboy_city_v3', JSON.stringify({
+            localStorage.setItem('razboy_final_v2', JSON.stringify({
                 ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp,
                 sc: p.score, ak: p.hasAK, am: p.ammo, cl: clues
             }));
@@ -63,7 +63,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function load() {
         try {
-            const raw = localStorage.getItem('razboy_city_v3');
+            const raw = localStorage.getItem('razboy_final_v2');
             return raw ? JSON.parse(raw) : null;
         } catch (e) { return null; }
     }
@@ -86,13 +86,18 @@ window.addEventListener('DOMContentLoaded', () => {
         $('hud-top').classList.add('hidden');
     }
 
-    function openMenu() { gameState = 'MENU'; hideScreens(); updateMenu(); $('screen-menu').classList.remove('hidden'); }
+    function openMenu() {
+        gameState = 'MENU'; hideScreens(); updateMenu();
+        $('screen-menu').classList.remove('hidden');
+    }
 
     function showScene(tag, title, spk, txt, btn, cb) {
         gameState = 'SCENE'; hideScreens();
-        $('scene-tag').textContent = tag; $('scene-title').textContent = title;
+        $('scene-tag').textContent = tag;
+        $('scene-title').textContent = title;
         $('scene-content').innerHTML = `<b>${spk}</b><br><br>${txt}`;
-        $('btn-scene-next').textContent = btn; sceneCb = cb;
+        $('btn-scene-next').textContent = btn;
+        sceneCb = cb;
         $('screen-scene').classList.remove('hidden');
     }
 
@@ -128,7 +133,9 @@ window.addEventListener('DOMContentLoaded', () => {
             alive: true, deadT: 0, bob: Math.random() * 6, cd: 65, flash: 0
         }));
 
-        hideScreens(); $('mobile-controls').classList.remove('hidden'); $('hud-top').classList.remove('hidden');
+        hideScreens();
+        $('mobile-controls').classList.remove('hidden');
+        $('hud-top').classList.remove('hidden');
         gameState = 'PLAYING';
         toast(currentAmbush ? 'Подойдите к центральному столику в баре!' : c.title);
     }
@@ -138,6 +145,7 @@ window.addEventListener('DOMContentLoaded', () => {
         Object.assign(p, { hp: 100, score: 0, hasAK: false, wpn: 'revolver', magR: 6, magAK: 30, ammo: 30 });
         save(); showIntro();
     };
+
     $('btn-continue').onclick = () => {
         const s = load(); if (!s) return $('btn-new-game').click();
         chIdx = s.ch || 0; unlocked = Math.max(unlocked, s.unl || chIdx);
@@ -145,6 +153,7 @@ window.addEventListener('DOMContentLoaded', () => {
         Object.assign(p, { hp: s.hp || 100, score: s.sc || 0, hasAK: !!s.ak, ammo: s.am || 30 });
         showIntro();
     };
+
     $('btn-chapters').onclick = () => {
         hideScreens(); const list = $('chapters-list'); list.innerHTML = '';
         CHAPTERS.forEach((_, i) => {
@@ -153,19 +162,37 @@ window.addEventListener('DOMContentLoaded', () => {
         });
         $('screen-chapters').classList.remove('hidden');
     };
+
     $('btn-journal').onclick = () => {
         gameState = 'JOURNAL'; hideScreens();
         $('clues-list').innerHTML = clues.length ? clues.map(c => `<p>• ${c}</p>`).join('') : '<p>Улики пока не найдены!</p>';
         $('screen-journal').classList.remove('hidden');
     };
-    $('btn-close-journal').onclick = () => { hideScreens(); $('mobile-controls').classList.remove('hidden'); $('hud-top').classList.remove('hidden'); gameState = 'PLAYING'; };
-    $('btn-retry').onclick = () => { const s = load(); p.hp = s ? Math.max(60, s.hp) : 100; p.ammo = s ? Math.max(30, s.am) : 30; p.magR = 6; if (p.hasAK) p.magAK = 30; launch(); };
-    $('btn-back-menu').onclick = openMenu; $('btn-menu').onclick = openMenu; $('btn-end-menu').onclick = openMenu;
+
+    $('btn-close-journal').onclick = () => {
+        hideScreens(); $('mobile-controls').classList.remove('hidden'); $('hud-top').classList.remove('hidden');
+        gameState = 'PLAYING';
+    };
+
+    $('btn-retry').onclick = () => {
+        const s = load(); p.hp = s ? Math.max(60, s.hp) : 100; p.ammo = s ? Math.max(30, s.am) : 30;
+        p.magR = 6; if (p.hasAK) p.magAK = 30; launch();
+    };
+
+    $('btn-back-menu').onclick = openMenu;
+    $('btn-menu').onclick = openMenu;
+    $('btn-end-menu').onclick = openMenu;
     $('btn-scene-next').onclick = () => { if (sceneCb) sceneCb(); };
     $('btn-sound').onclick = e => { soundEnabled = !soundEnabled; e.target.textContent = soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ'; };
 
     const keys = {};
-    window.onkeydown = e => { keys[e.code] = true; if (gameState !== 'PLAYING') return; if (e.code === 'Space') shoot(); if (e.code === 'KeyR') reload(); if (e.code === 'KeyQ') switchWpn(); };
+    window.onkeydown = e => {
+        keys[e.code] = true;
+        if (gameState !== 'PLAYING') return;
+        if (e.code === 'Space') shoot();
+        if (e.code === 'KeyR') reload();
+        if (e.code === 'KeyQ') switchWpn();
+    };
     window.onkeyup = e => { keys[e.code] = false; };
 
     let mDrag = false, lastMX = 0, fireHold = false;
@@ -180,22 +207,30 @@ window.addEventListener('DOMContentLoaded', () => {
         if (d > 42) { dx = (dx / d) * 42; dy = (dy / d) * 42; }
         $('joystick-knob').style.transform = `translate(${dx}px,${dy}px)`; joy.str = dx / 42; joy.fwd = -dy / 42;
     }
+
     $('left-touch-zone').addEventListener('touchstart', e => { e.preventDefault(); if (joyId !== null) return; const t = e.changedTouches.item(0); joyId = t.identifier; moveJoy(t); }, { passive: false });
     $('left-touch-zone').addEventListener('touchmove', e => { e.preventDefault(); for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches.item(i).identifier === joyId) moveJoy(e.changedTouches.item(i)); }, { passive: false });
     const endJoy = e => { for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches.item(i).identifier === joyId) { joyId = null; joy.fwd = 0; joy.str = 0; $('joystick-knob').style.transform = 'translate(0px,0px)'; } };
-    $('left-touch-zone').addEventListener('touchend', endJoy); $('left-touch-zone').addEventListener('touchcancel', endJoy);
+    $('left-touch-zone').addEventListener('touchend', endJoy);
+    $('left-touch-zone').addEventListener('touchcancel', endJoy);
 
     $('right-look-zone').addEventListener('touchstart', e => { e.preventDefault(); if (lookId !== null) return; const t = e.changedTouches.item(0); lookId = t.identifier; lastLX = t.clientX; }, { passive: false });
     $('right-look-zone').addEventListener('touchmove', e => { e.preventDefault(); for (let i = 0; i < e.changedTouches.length; i++) { const t = e.changedTouches.item(i); if (t.identifier === lookId) { p.dir += (t.clientX - lastLX) * 0.0085; lastLX = t.clientX; } } }, { passive: false });
     const endLook = e => { for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches.item(i).identifier === lookId) lookId = null; };
-    $('right-look-zone').addEventListener('touchend', endLook); $('right-look-zone').addEventListener('touchcancel', endLook);
+    $('right-look-zone').addEventListener('touchend', endLook);
+    $('right-look-zone').addEventListener('touchcancel', endLook);
 
     $('btn-shoot').addEventListener('touchstart', e => { e.preventDefault(); fireHold = true; if (gameState === 'PLAYING') shoot(); });
     $('btn-shoot').addEventListener('touchend', e => { e.preventDefault(); fireHold = false; });
     $('btn-reload').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') reload(); });
     $('btn-switch').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') switchWpn(); });
 
-    function switchWpn() { if (!p.hasAK) return toast('Сядьте за столик в баре, чтобы достать АК-47!'); p.wpn = p.wpn === 'revolver' ? 'ak47' : 'revolver'; playSound('reload'); toast(p.wpn === 'revolver' ? 'Револьвер' : 'АК-47'); }
+    function switchWpn() {
+        if (!p.hasAK) return toast('Сядьте за столик в баре, чтобы достать АК-47!');
+        p.wpn = p.wpn === 'revolver' ? 'ak47' : 'revolver';
+        playSound('reload'); toast(p.wpn === 'revolver' ? 'Револьвер' : 'АК-47');
+    }
+
     function reload() {
         if (p.reloadT > 0) return;
         const max = p.wpn === 'revolver' ? 6 : 30, cur = p.wpn === 'revolver' ? p.magR : p.magAK, need = max - cur;
@@ -203,6 +238,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const take = Math.min(need, p.ammo); if (p.wpn === 'revolver') p.magR += take; else p.magAK += take;
         p.ammo -= take; p.reloadT = 24; playSound('reload'); toast('Перезарядка...');
     }
+
     function shoot() {
         if (p.shootT > 0 || p.reloadT > 0) return;
         if (p.wpn === 'revolver') { if (p.magR <= 0) return reload(); p.magR--; p.shootT = 14; playSound('revolver'); }
@@ -229,6 +265,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         return true;
     }
+
     const walk = (x, y) => map[y] && map[y][x] !== undefined && map[y][x] !== 1;
 
     function triggerBarAmbush(amb) {
@@ -291,7 +328,7 @@ window.addEventListener('DOMContentLoaded', () => {
         fireHold = false; const fin = CHAPTERS[chIdx], next = chIdx + 1;
         if (next >= CHAPTERS.length) {
             showScene('ФИНАЛ', fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ', () => {
-                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_city_v3');
+                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_final_v2');
                 $('end-title').textContent = 'ДЕЛО ЗАКРЫТО!'; $('end-text').textContent = `Синдикат разгромлен! Улик: ${clues.length}/6. Счет: ${p.score}`;
                 $('btn-retry').classList.add('hidden'); $('screen-end').classList.remove('hidden');
             });
@@ -336,29 +373,6 @@ window.addEventListener('DOMContentLoaded', () => {
         else if (t === 4) { ctx.fillStyle = '#222'; ctx.fillRect(-s * 0.8, -s * 0.6, s * 1.6, s * 1.2); ctx.fillStyle = '#fff'; ctx.fillRect(-s * 0.4, -s * 0.3, s * 0.25, s * 0.6); ctx.fillRect(s * 0.15, -s * 0.3, s * 0.25, s * 0.6); }
         else if (t === 5) { ctx.fillStyle = '#f5f5f5'; ctx.fillRect(-s * 0.9, -s * 0.7, s * 1.8, s * 1.4); ctx.fillStyle = '#000'; ctx.fillRect(-s * 0.6, -s * 0.3, s * 1.2, s * 0.15); }
         else if (t === 2) { ctx.fillStyle = '#fff'; ctx.fillRect(-s * 1.3, -s * 1.6, s * 2.6, s * 1.1); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(-s * 1.3, -s * 1.6, s * 2.6, s * 1.1); ctx.fillStyle = '#000'; ctx.font = `bold ${Math.max(10, Math.floor(s * 0.55))}px Courier New`; ctx.textAlign = 'center'; ctx.fillText('ВЫХОД', 0, -s * 0.9); }
-        ctx.restore();
-    }
-
-    function drawWeapon() {
-        const bx = Math.cos(p.bob) * 14, by = Math.abs(Math.sin(p.bob)) * 11;
-        const rec = p.shootT > 0 ? Math.sin((p.shootT / 14) * Math.PI) * 34 : 0, rel = p.reloadT > 0 ? Math.sin((p.reloadT / 24) * Math.PI) * 75 : 0;
-        ctx.save(); ctx.translate(W * 0.66 + bx, H - 6 + by - rec + rel);
-        if (p.shootT > 0) ctx.rotate(-0.12); if (p.reloadT > 0) ctx.rotate(0.4);
-        if (p.shootT > 3) { ctx.fillStyle = '#fff'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 24 : 78, a = (i * Math.PI) / 5; ctx.lineTo(Math.cos(a) * r - 28, Math.sin(a) * r - 175); } ctx.fill(); }
-        if (p.wpn === 'revolver') {
-            ctx.fillStyle = '#181818'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.fillRect(-32, -142, 20, 76); ctx.strokeRect(-32, -142, 20, 76);
-            ctx.fillStyle = '#333'; ctx.fillRect(-38, -94, 32, 34); ctx.strokeRect(-38, -94, 32, 34);
-        } else {
-            ctx.lineWidth = 2.5; ctx.strokeStyle = '#000'; ctx.fillStyle = '#bdbdbd';
-            ctx.beginPath(); ctx.moveTo(-8, -50); ctx.lineTo(28, 10); ctx.lineTo(-4, 15); ctx.lineTo(-28, -48); ctx.closePath(); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#252525'; ctx.fillRect(-34, -125, 22, 78); ctx.strokeRect(-34, -125, 22, 78);
-            ctx.fillRect(-28, -185, 10, 62); ctx.strokeRect(-28, -185, 10, 62); ctx.fillRect(-31, -182, 16, 5);
-            ctx.fillStyle = '#f2f2f2'; ctx.fillRect(-14, -105, 6, 26); ctx.strokeRect(-14, -105, 6, 26);
-            ctx.fillStyle = '#bdbdbd'; ctx.fillRect(-36, -158, 26, 34); ctx.strokeRect(-36, -158, 26, 34);
-            ctx.fillStyle = '#1c1c1c'; ctx.beginPath(); ctx.moveTo(-34, -102); ctx.quadraticCurveTo(-78, -95, -92, -62); ctx.lineTo(-74, -54); ctx.quadraticCurveTo(-62, -80, -34, -84); ctx.closePath(); ctx.fill(); ctx.stroke();
-        }
-        ctx.fillStyle = '#f5f5f5'; ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(-22, -45, 32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-32, -58); ctx.lineTo(-28, -40); ctx.moveTo(-22, -62); ctx.lineTo(-22, -40); ctx.moveTo(-12, -58); ctx.lineTo(-15, -40); ctx.stroke();
         ctx.restore();
     }
 
@@ -430,7 +444,7 @@ window.addEventListener('DOMContentLoaded', () => {
         ctx.moveTo(W / 2 - 10, H / 2); ctx.lineTo(W / 2 - 4, H / 2); ctx.moveTo(W / 2 + 4, H / 2); ctx.lineTo(W / 2 + 10, H / 2);
         ctx.moveTo(W / 2, H / 2 - 10); ctx.lineTo(W / 2, H / 2 - 4); ctx.moveTo(W / 2, H / 2 + 4); ctx.lineTo(W / 2, H / 2 + 10); ctx.stroke();
 
-        drawWeapon();
+        if (Art && Art.drawHeroHands) Art.drawHeroHands(ctx, W, H, p);
 
         if (isStreet) { ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1; for (let i = 0; i < 20; i++) { const rx = Math.random() * W, ry = Math.random() * H; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 16); ctx.stroke(); } }
         for (let i = 0; i < 14; i++) { ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.28)'; ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
