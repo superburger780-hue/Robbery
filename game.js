@@ -1,5 +1,5 @@
 window.addEventListener('DOMContentLoaded', () => {
-    const CHAPTERS = window.CHAPTERS || [];
+    const CHAPTERS = window.CHAPTERS || new Array();
     const Art = window.GameArt;
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -11,50 +11,52 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function playSound(type) {
         if (!soundEnabled || !AudioCtx) return;
-        if (!audioCtx) audioCtx = new AudioCtx();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), now = audioCtx.currentTime;
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        if (type === 'revolver') {
-            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(195, now);
-            osc.frequency.exponentialRampToValueAtTime(26, now + 0.19);
-            gain.gain.setValueAtTime(0.32, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
-            osc.start(now); osc.stop(now + 0.19);
-        } else if (type === 'ak47') {
-            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(145, now);
-            osc.frequency.exponentialRampToValueAtTime(32, now + 0.11);
-            gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
-            osc.start(now); osc.stop(now + 0.11);
-        } else if (type === 'bat_swing' || type === 'kick') {
-            osc.type = 'triangle'; osc.frequency.setValueAtTime(type === 'kick' ? 120 : 180, now);
-            osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
-            gain.gain.setValueAtTime(0.35, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
-            osc.start(now); osc.stop(now + 0.16);
-        } else if (type === 'bat_hit') {
-            osc.type = 'square'; osc.frequency.setValueAtTime(150, now);
-            osc.frequency.exponentialRampToValueAtTime(35, now + 0.15);
-            gain.gain.setValueAtTime(0.38, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
-            osc.start(now); osc.stop(now + 0.15);
-        } else if (type === 'pickup' || type === 'reload') {
-            osc.type = 'sine'; osc.frequency.setValueAtTime(520, now);
-            osc.frequency.setValueAtTime(780, now + 0.08);
-            gain.gain.setValueAtTime(0.22, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.18);
-            osc.start(now); osc.stop(now + 0.18);
-        } else if (type === 'hit') {
-            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(95, now);
-            osc.frequency.linearRampToValueAtTime(38, now + 0.14);
-            gain.gain.setValueAtTime(0.28, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.14);
-            osc.start(now); osc.stop(now + 0.14);
-        } else if (type === 'enemy_shoot') {
-            osc.type = 'square'; osc.frequency.setValueAtTime(130, now);
-            osc.frequency.exponentialRampToValueAtTime(30, now + 0.12);
-            gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
-            osc.start(now); osc.stop(now + 0.12);
-        }
+        try {
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), now = audioCtx.currentTime;
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            if (type === 'revolver') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(195, now);
+                osc.frequency.exponentialRampToValueAtTime(26, now + 0.19);
+                gain.gain.setValueAtTime(0.32, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
+                osc.start(now); osc.stop(now + 0.19);
+            } else if (type === 'ak47') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(145, now);
+                osc.frequency.exponentialRampToValueAtTime(32, now + 0.11);
+                gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
+                osc.start(now); osc.stop(now + 0.11);
+            } else if (type === 'bat_swing' || type === 'kick') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(type === 'kick' ? 120 : 180, now);
+                osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+                gain.gain.setValueAtTime(0.35, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+                osc.start(now); osc.stop(now + 0.16);
+            } else if (type === 'bat_hit') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(35, now + 0.15);
+                gain.gain.setValueAtTime(0.38, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now); osc.stop(now + 0.15);
+            } else if (type === 'pickup' || type === 'reload') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(520, now);
+                osc.frequency.setValueAtTime(780, now + 0.08);
+                gain.gain.setValueAtTime(0.22, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.18);
+                osc.start(now); osc.stop(now + 0.18);
+            } else if (type === 'hit') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(95, now);
+                osc.frequency.linearRampToValueAtTime(38, now + 0.14);
+                gain.gain.setValueAtTime(0.28, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.14);
+                osc.start(now); osc.stop(now + 0.14);
+            } else if (type === 'enemy_shoot') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(130, now);
+                osc.frequency.exponentialRampToValueAtTime(30, now + 0.12);
+                gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                osc.start(now); osc.stop(now + 0.12);
+            }
+        } catch (e) {}
     }
 
-    let gameState = 'MENU', chIdx = 0, unlocked = 0, clues = [];
-    let map = [], enemies = [], parts = [], drops = [];
+    let gameState = 'MENU', chIdx = 0, unlocked = 0, clues = new Array();
+    let map = new Array(), enemies = new Array(), parts = new Array(), drops = new Array();
     let dmgFlash = 0, hitMarkerT = 0, toastMsg = '', toastTime = 0, sceneCb = null, tick = 0;
     let ambushDone = false, currentAmbush = null;
 
@@ -69,39 +71,39 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function save() {
         try {
-            localStorage.setItem('razboy_v22', JSON.stringify({
+            localStorage.setItem('razboy_v23', JSON.stringify({
                 ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp, sc: p.score, ak: p.hasAK, am: p.ammo, cl: clues
             }));
         } catch (e) {}
     }
 
     function load() {
-        try { const raw = localStorage.getItem('razboy_v22'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+        try { const raw = localStorage.getItem('razboy_v23'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
     }
 
     function updateMenu() {
         const s = load();
         if (s) {
             unlocked = Math.max(unlocked, s.unl || 0);
-            $('btn-continue').disabled = false;
-            $('save-status').textContent = 'ДЕЛО №' + (s.ch + 1) + '/' + CHAPTERS.length + ' • СЧЕТ: ' + s.sc;
+            if ($('btn-continue')) $('btn-continue').disabled = false;
+            if ($('save-status')) $('save-status').textContent = 'ДЕЛО №' + (s.ch + 1) + '/' + CHAPTERS.length + ' • СЧЕТ: ' + s.sc;
         } else {
-            $('btn-continue').disabled = true;
-            $('save-status').textContent = 'АРХИВ ПУСТ • НЕТ СОХРАНЕНИЙ';
+            if ($('btn-continue')) $('btn-continue').disabled = true;
+            if ($('save-status')) $('save-status').textContent = 'АРХИВ ПУСТ • НЕТ СОХРАНЕНИЙ';
         }
     }
 
     function hideScreens() {
         document.querySelectorAll('.overlay-screen').forEach(el => el.classList.add('hidden'));
-        $('mobile-controls').classList.add('hidden');
-        $('hud-top').classList.add('hidden');
+        if ($('mobile-controls')) $('mobile-controls').classList.add('hidden');
+        if ($('hud-top')) $('hud-top').classList.add('hidden');
     }
 
     function openMenu() {
         gameState = 'MENU';
         hideScreens();
         updateMenu();
-        $('screen-menu').classList.remove('hidden');
+        if ($('screen-menu')) $('screen-menu').classList.remove('hidden');
     }
 
     function showScene(tag, title, spk, txt, btn, cb) {
@@ -117,7 +119,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function showIntro() {
         const c = CHAPTERS[chIdx];
-        if (!c) return;
+        if (!c) return alert('Ошибка: файл data.js не загружен!');
         showScene('ВСТУПИТЕЛЬНАЯ СЦЕНА', c.title, c.introSpeaker, c.introText, 'НАЧАТЬ', launch);
     }
 
@@ -137,8 +139,8 @@ window.addEventListener('DOMContentLoaded', () => {
         map = c.rawMap.map(r => r.split('').map(Number));
         p.x = c.start.x; p.y = c.start.y; p.dir = c.start.dir;
         p.shootT = 0; p.reloadT = 0; p.kickT = 0; p.kickCd = 0;
-        parts = [];
-        drops = [];
+        parts = new Array();
+        drops = new Array();
         ambushDone = false;
 
         if (chIdx === 1) {
@@ -146,11 +148,11 @@ window.addEventListener('DOMContentLoaded', () => {
                 tableX: 4.5, tableY: 4.5,
                 speaker: "КАРТОЧНАЯ МАФИЯ (КОРОЛЬ ТРЕФ):",
                 text: "«Смотрите, кто сел за наш столик! Ищейка решил сыграть с колодой Чёрного Туза? Ребята, продырявьте его!»",
-                enemies: [
+                enemies: new Array(
                     { x: 6.8, y: 3.2, hp: 4, type: 'enforcer' },
                     { x: 7.2, y: 4.5, hp: 5, type: 'enforcer' },
                     { x: 6.8, y: 5.8, hp: 4, type: 'enforcer' }
-                ]
+                )
             };
             for (let y = 2; y <= 6; y++) {
                 for (let x = 2; x <= 8; x++) {
@@ -173,7 +175,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     $('btn-new-game').onclick = () => {
-        chIdx = 0; unlocked = 0; clues = [];
+        chIdx = 0; unlocked = 0; clues = new Array();
         Object.assign(p, { hp: 100, score: 0, hasAK: false, wpn: 'revolver', magR: 6, magAK: 30, ammo: 36 });
         save();
         showIntro();
@@ -184,7 +186,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!s) return $('btn-new-game').click();
         chIdx = s.ch || 0;
         unlocked = Math.max(unlocked, s.unl || chIdx);
-        clues = Array.isArray(s.cl) ? s.cl : [];
+        clues = Array.isArray(s.cl) ? s.cl : new Array();
         Object.assign(p, { hp: s.hp || 100, score: s.sc || 0, hasAK: !!s.ak, ammo: s.am || 36 });
         showIntro();
     };
@@ -279,7 +281,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if ($('btn-kick')) $('btn-kick').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') kick(); });
 
     function switchWpn() {
-        const arsenal = p.hasAK ? ['revolver', 'bat', 'ak47'] : ['revolver', 'bat'];
+        const arsenal = p.hasAK ? new Array('revolver', 'bat', 'ak47') : new Array('revolver', 'bat');
         const nextIdx = (arsenal.indexOf(p.wpn) + 1) % arsenal.length;
         p.wpn = arsenal[nextIdx];
         playSound('reload');
@@ -600,7 +602,7 @@ window.addEventListener('DOMContentLoaded', () => {
         fireHold = false; const fin = CHAPTERS[chIdx], next = chIdx + 1;
         if (next >= CHAPTERS.length) {
             showScene('ФИНАЛ', fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ', () => {
-                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_v22');
+                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_v23');
                 $('end-title').textContent = 'ДЕЛО ЗАКРЫТО!';
                 $('end-text').textContent = 'Синдикат разгромлен! Улик: ' + clues.length + '/' + CHAPTERS.length + '. Счет: ' + p.score;
                 $('btn-retry').classList.add('hidden');
@@ -721,9 +723,9 @@ window.addEventListener('DOMContentLoaded', () => {
             prevKey = cKey;
         }
 
-        const sp = [];
+        const sp = new Array();
         enemies.forEach(e => { if (e.alive || e.deadT > 0) sp.push({ t: 'e', o: e, x: e.x, y: e.y }); });
-        const propsList = ch.props ? ch.props.slice() : [];
+        const propsList = ch.props ? ch.props.slice() : new Array();
         if (currentAmbush && !propsList.some(pr => pr.type === 'bar_table')) propsList.push({ x: currentAmbush.tableX, y: currentAmbush.tableY, type: 'bar_table' });
         propsList.forEach(pr => sp.push({ t: 'p', pt: pr.type, x: pr.x, y: pr.y }));
         drops.forEach(dr => sp.push({ t: 'i', it: dr.type, x: dr.x, y: dr.y }));
