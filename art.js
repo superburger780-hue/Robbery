@@ -23,7 +23,28 @@ window.GameArt = (function () {
         g.fillStyle = '#cfcfcf';
         g.fillRect(0, 0, S, TH);
 
-        if (style === 'alley') {
+        if (style === 'train') {
+            // Деревянно-металлическая обшивка вагона поезда с окнами в ночь
+            g.fillStyle = '#5a5a5a';
+            g.fillRect(0, 0, S, TH);
+            g.fillStyle = '#2d2d2d';
+            g.fillRect(0, 74, S, 54);
+            inkLine(g, 0, 74, S, 74, 4);
+            for (let x = 0; x < S; x += 16) inkLine(g, x, 74, x, TH, 1.5);
+            // Окно вагона с мелькающими звёздами/огнями ночи
+            g.fillStyle = '#111';
+            g.fillRect(18, 14, 92, 52);
+            g.fillStyle = variant === 1 ? '#1c1c1c' : '#101010';
+            g.fillRect(23, 19, 82, 42);
+            g.fillStyle = '#f2f2f2';
+            g.fillRect(34, 28, 3, 3);
+            g.fillRect(78, 38, 2, 2);
+            // Шторка и багажная полка сверху
+            g.fillStyle = '#dcdcdc';
+            g.fillRect(23, 19, 14, 42);
+            g.fillRect(91, 19, 14, 42);
+            inkLine(g, 0, 8, S, 8, 3);
+        } else if (style === 'alley') {
             g.fillStyle = '#8e8e8e';
             g.fillRect(0, 0, S, TH);
             for (let y = 0; y < TH; y += 16) {
@@ -141,30 +162,42 @@ window.GameArt = (function () {
 
     function drawCardEnemy(ctx, sx, sy, sz, e) {
         const dead = !e.alive && e.deadT > 0, dp = dead ? (25 - e.deadT) / 25 : 0;
-        const b = dead ? -dp * sz * 0.6 : Math.sin(e.bob) * sz * 0.05;
-        const sc = e.type === 'boss' ? 1.25 : 1.0;
-        const cw = sz * 0.46 * sc, ch = sz * 0.68 * sc;
+        const knocked = e.alive && e.downT > 0;
+        const b = dead ? -dp * sz * 0.6 : (knocked ? sz * 0.36 : Math.sin(e.bob) * sz * 0.05);
+        const sc = e.type === 'boss' ? 1.25 : (e.type === 'bruiser' ? 1.18 : 1.0);
+        const cw = sz * (e.type === 'bruiser' ? 0.56 : 0.46) * sc;
+        const ch = sz * 0.68 * sc;
 
-        ctx.save(); ctx.translate(sx, sy + b);
-        if (dead) { ctx.rotate(dp * Math.PI * 2); ctx.globalAlpha = 1 - dp; }
-        if (e.stun > 0 && e.alive) {
+        ctx.save();
+        ctx.translate(sx, sy + b);
+
+        if (dead) {
+            ctx.rotate(dp * Math.PI * 2);
+            ctx.globalAlpha = 1 - dp;
+        } else if (knocked) {
+            // Враг сбит с ног и лежит горизонтально на полу!
+            ctx.rotate(Math.PI / 2);
+        } else if (e.stun > 0 && e.alive) {
             ctx.rotate(Math.sin(e.stun * 1.4) * 0.22);
         }
 
-        const leg = Math.sin(e.bob) * cw * 0.12;
+        const leg = knocked ? 0 : Math.sin(e.bob) * cw * 0.12;
         const ink = e.flash ? '#fff' : '#111';
-        const paper = e.flash ? '#111' : '#f4f4f4';
+        const paper = e.flash ? '#111' : (e.type === 'bruiser' ? '#dcdcdc' : '#f4f4f4');
 
+        // Ноги
         ctx.strokeStyle = ink; ctx.lineWidth = Math.max(3, cw * 0.09); ctx.beginPath();
         ctx.moveTo(-cw * 0.22, ch * 0.42); ctx.quadraticCurveTo(-cw * 0.3 + leg, ch * 0.58, -cw * 0.25, ch * 0.72);
         ctx.moveTo(cw * 0.22, ch * 0.42); ctx.quadraticCurveTo(cw * 0.3 - leg, ch * 0.58, cw * 0.25, ch * 0.72);
         ctx.stroke();
 
+        // Ботинки
         ctx.fillStyle = ink; ctx.beginPath();
         ctx.ellipse(-cw * 0.28, ch * 0.73, cw * 0.16, ch * 0.05, 0, 0, Math.PI * 2);
         ctx.ellipse(cw * 0.28, ch * 0.73, cw * 0.16, ch * 0.05, 0, 0, Math.PI * 2);
         ctx.fill();
 
+        // Тело-карта
         ctx.fillStyle = paper; ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2, cw * 0.05);
         ctx.fillRect(-cw / 2, -ch * 0.38, cw, ch * 0.82);
         ctx.strokeRect(-cw / 2, -ch * 0.38, cw, ch * 0.82);
@@ -172,17 +205,25 @@ window.GameArt = (function () {
         ctx.lineWidth = 1.5;
         ctx.strokeRect(-cw * 0.42, -ch * 0.31, cw * 0.84, ch * 0.68);
 
-        const rank = e.type === 'boss' ? 'A♠' : (e.type === 'enforcer' ? 'K♣' : 'J♠');
+        // Ранг и масть зависит от типа разбойника
+        let rank = 'J♠', suit = '♣';
+        if (e.type === 'boss') { rank = 'A♠'; suit = '♠'; }
+        else if (e.type === 'enforcer') { rank = 'K♣'; suit = '♣'; }
+        else if (e.type === 'bruiser') { rank = '10♦'; suit = '♦'; }
+        else if (e.type === 'sniper') { rank = 'Q♠'; suit = '♠'; }
+
         ctx.fillStyle = ink;
         ctx.font = 'bold ' + Math.max(10, Math.floor(cw * 0.22)) + 'px Courier New';
         ctx.textAlign = 'left';
         ctx.fillText(rank, -cw * 0.4, -ch * 0.16);
 
+        // Глаза
         ctx.beginPath();
         ctx.arc(-cw * 0.13, -ch * 0.04, cw * 0.09, 0.3, Math.PI * 1.7); ctx.lineTo(-cw * 0.13, -ch * 0.04); ctx.fill();
         ctx.beginPath();
         ctx.arc(cw * 0.13, -ch * 0.04, cw * 0.09, 0.3, Math.PI * 1.7); ctx.lineTo(cw * 0.13, -ch * 0.04); ctx.fill();
 
+        // Брови и рот
         ctx.lineWidth = Math.max(2, cw * 0.04);
         ctx.beginPath();
         ctx.moveTo(-cw * 0.24, -ch * 0.13); ctx.lineTo(-cw * 0.04, -ch * 0.09);
@@ -192,32 +233,63 @@ window.GameArt = (function () {
 
         ctx.font = 'bold ' + Math.max(14, Math.floor(cw * 0.42)) + 'px Courier New';
         ctx.textAlign = 'center';
-        ctx.fillText(e.type === 'boss' ? '♠' : '♣', 0, ch * 0.32);
+        ctx.fillText(suit, 0, ch * 0.32);
 
+        // Головной убор по классу
         ctx.fillStyle = ink;
-        ctx.beginPath(); ctx.ellipse(0, -ch * 0.4, cw * 0.58, ch * 0.05, -0.08, 0, Math.PI * 2); ctx.fill();
-        ctx.fillRect(-cw * 0.34, -ch * 0.58, cw * 0.68, ch * 0.18);
-        ctx.fillStyle = paper; ctx.fillRect(-cw * 0.34, -ch * 0.46, cw * 0.68, ch * 0.035);
+        if (e.type === 'bruiser') {
+            // Кепка вышибалы
+            ctx.beginPath(); ctx.ellipse(0, -ch * 0.42, cw * 0.46, ch * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillRect(0, -ch * 0.41, cw * 0.55, ch * 0.04);
+        } else {
+            // Шляпа-федора
+            ctx.beginPath(); ctx.ellipse(0, -ch * 0.4, cw * 0.58, ch * 0.05, -0.08, 0, Math.PI * 2); ctx.fill();
+            ctx.fillRect(-cw * 0.34, -ch * 0.58, cw * 0.68, ch * 0.18);
+            ctx.fillStyle = paper; ctx.fillRect(-cw * 0.34, -ch * 0.46, cw * 0.68, ch * 0.035);
+            if (e.type === 'sniper') {
+                // Перо на шляпе снайпера
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.ellipse(-cw * 0.36, -ch * 0.56, cw * 0.06, ch * 0.16, -0.4, 0, Math.PI * 2); ctx.fill();
+            }
+        }
 
+        // Оружие в руке
         ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2.5, cw * 0.07);
         ctx.beginPath(); ctx.moveTo(cw * 0.46, ch * 0.05); ctx.quadraticCurveTo(cw * 0.68, ch * 0.15, cw * 0.62, ch * 0.22); ctx.stroke();
 
         ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(cw * 0.62, ch * 0.22, cw * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#000'; ctx.fillRect(cw * 0.56, ch * 0.16, cw * 0.28, ch * 0.06);
-
-        if (e.stun > 0 && e.alive) {
-            ctx.fillStyle = '#fff';
-            ctx.font = 'bold ' + Math.max(11, Math.floor(cw * 0.26)) + 'px Courier New';
-            ctx.textAlign = 'center';
-            ctx.fillText('★ ★', 0, -ch * 0.66);
+        ctx.fillStyle = '#000';
+        if (e.type === 'enforcer' || e.type === 'boss') {
+            // Томми-ган с круглым диском
+            ctx.fillRect(cw * 0.54, ch * 0.14, cw * 0.36, ch * 0.07);
+            ctx.beginPath(); ctx.arc(cw * 0.72, ch * 0.24, cw * 0.09, 0, Math.PI * 2); ctx.fill();
+        } else if (e.type === 'bruiser' || e.type === 'sniper') {
+            // Длинный ствол дробовика / винтовки
+            ctx.fillRect(cw * 0.54, ch * 0.15, cw * 0.45, ch * 0.06);
+        } else {
+            ctx.fillRect(cw * 0.56, ch * 0.16, cw * 0.28, ch * 0.06);
         }
 
-        if (e.type === 'boss' && e.alive) {
-            ctx.fillStyle = '#000'; ctx.fillRect(-cw * 0.55, -ch * 0.76, cw * 1.1, 8);
-            ctx.fillStyle = '#fff'; ctx.fillRect(-cw * 0.52, -ch * 0.75, cw * 1.04 * (e.hp / e.maxHp), 6);
-        }
         ctx.restore();
+
+        // Подсказка «ДОБИТЬ!» над лежачим врагом
+        if (knocked) {
+            ctx.save();
+            ctx.fillStyle = '#000';
+            ctx.fillRect(sx - 44, sy + b - cw * 0.9, 88, 20);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(sx - 44, sy + b - cw * 0.9, 88, 20);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 11px Courier New';
+            ctx.textAlign = 'center';
+            ctx.fillText('ДОБИТЬ!', sx, sy + b - cw * 0.9 + 14);
+            ctx.restore();
+        } else if (e.type === 'boss' && e.alive) {
+            ctx.fillStyle = '#000'; ctx.fillRect(sx - cw * 0.55, sy + b - ch * 0.76, cw * 1.1, 8);
+            ctx.fillStyle = '#fff'; ctx.fillRect(sx - cw * 0.52, sy + b - ch * 0.75, cw * 1.04 * (e.hp / e.maxHp), 6);
+        }
     }
 
     function drawKickBoot(ctx, W, H, kickT) {
