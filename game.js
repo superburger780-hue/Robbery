@@ -40,7 +40,7 @@ window.addEventListener('DOMContentLoaded', () => {
     let gameState = 'MENU', chIdx = 0, unlocked = 0, clues = new Array();
     let map = new Array(), enemies = new Array(), parts = new Array();
     let dmgFlash = 0, toastMsg = '', toastTime = 0, sceneCb = null, tick = 0;
-    let ambushDone = false, isSitting = false;
+    let ambushDone = false, currentAmbush = null;
 
     const p = {
         x: 1.5, y: 1.5, dir: 0, fov: Math.PI / 3, spd: 0.055, rot: 0.045,
@@ -49,11 +49,11 @@ window.addEventListener('DOMContentLoaded', () => {
     };
 
     const $ = id => document.getElementById(id);
-    const toast = msg => { toastMsg = msg; toastTime = 140; };
+    const toast = msg => { toastMsg = msg; toastTime = 150; };
 
     function save() {
         try {
-            localStorage.setItem('razboy_gh_v3', JSON.stringify({
+            localStorage.setItem('razboy_gh_v4', JSON.stringify({
                 ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp,
                 sc: p.score, ak: p.hasAK, am: p.ammo, cl: clues
             }));
@@ -62,7 +62,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function load() {
         try {
-            const raw = localStorage.getItem('razboy_gh_v3');
+            const raw = localStorage.getItem('razboy_gh_v4');
             return raw ? JSON.parse(raw) : null;
         } catch (e) { return null; }
     }
@@ -110,17 +110,42 @@ window.addEventListener('DOMContentLoaded', () => {
         map = c.rawMap.map(r => r.split('').map(Number));
         p.x = c.start.x; p.y = c.start.y; p.dir = c.start.dir;
         p.shootT = 0; p.reloadT = 0; parts = new Array();
-        ambushDone = false; isSitting = false;
+        ambushDone = false;
+
+        // Встроенная засада в Главе II (Бар), даже если data.js не обновился
+        if (chIdx === 1) {
+            currentAmbush = c.barAmbush || {
+                tableX: 4.5, tableY: 4.5,
+                speaker: "ДОН МАРКО И БОЕВИКИ МАФИИ:",
+                text: "«Смотрите, кто сел за наш столик! Думал, информатор придёт? Это мы тебя заказали! Парни, прикончите ищейку!»",
+                enemies: [
+                    { x: 6.8, y: 3.2, hp: 4, type: 'enforcer' },
+                    { x: 7.2, y: 4.5, hp: 5, type: 'enforcer' },
+                    { x: 6.8, y: 5.8, hp: 4, type: 'enforcer' }
+                ]
+            };
+            // Расчищаем центр зала для столика, если загрузилась старая карта
+            for (let y = 2; y <= 6; y++) {
+                for (let x = 2; x <= 8; x++) {
+                    if (map[y] && map[y][x] === 1) map[y][x] = 0;
+                }
+            }
+            p.x = 1.5; p.y = 4.5; p.dir = 0;
+        } else {
+            currentAmbush = c.barAmbush || null;
+        }
+
         if (chIdx > 1) p.hasAK = true;
         enemies = c.enemies.map(e => ({
             x: e.x, y: e.y, hp: e.hp, maxHp: e.hp, type: e.type || 'thug',
             alive: true, deadT: 0, bob: Math.random() * 6, cd: 65, flash: 0
         }));
+
         hideScreens();
         $('mobile-controls').classList.remove('hidden');
         $('hud-top').classList.remove('hidden');
         gameState = 'PLAYING';
-        toast(c.barAmbush ? 'Подойдите к центральному столику!' : c.title);
+        toast(currentAmbush ? 'Подойдите к центральному столику!' : c.title);
     }
 
     $('btn-new-game').onclick = () => {
@@ -174,7 +199,6 @@ window.addEventListener('DOMContentLoaded', () => {
     $('btn-scene-next').onclick = () => { if (sceneCb) sceneCb(); };
     $('btn-sound').onclick = e => { soundEnabled = !soundEnabled; e.target.textContent = soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ'; };
 
-    // Управление Standoff 2
     const keys = {};
     window.onkeydown = e => {
         keys[e.code] = true;
@@ -239,7 +263,7 @@ window.addEventListener('DOMContentLoaded', () => {
     $('btn-switch').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') switchWpn(); });
 
     function switchWpn() {
-        if (!p.hasAK) return toast('АК-47 спрятан под столиком в баре!');
+        if (!p.hasAK) return toast('Сядьте за столик в баре, чтобы достать АК-47!');
         p.wpn = p.wpn === 'revolver' ? 'ak47' : 'revolver';
         playSound('reload'); toast(p.wpn === 'revolver' ? 'Револьвер' : 'АК-47');
     }
@@ -289,15 +313,14 @@ window.addEventListener('DOMContentLoaded', () => {
     const walk = (x, y) => map[y] && map[y][x] !== undefined && map[y][x] !== 1;
 
     function triggerBarAmbush(amb) {
-        ambushDone = true; isSitting = true; fireHold = false;
+        ambushDone = true; fireHold = false;
         p.x = amb.tableX - 0.5; p.y = amb.tableY; p.dir = 0;
         amb.enemies.forEach(e => enemies.push({
             x: e.x, y: e.y, hp: e.hp, maxHp: e.hp, type: e.type,
             alive: true, deadT: 0, bob: Math.random() * 6, cd: 55, flash: 0
         }));
-        showScene('ЗАСАДА В БАРЕ!', CHAPTERS[chIdx].title, amb.speaker, amb.text, 'ДОСТАТЬ АК-47 ИЗ-ПОД СТОЛА!', () => {
+        showScene('ЗАСАДА ЗА СТОЛИКОМ!', CHAPTERS[chIdx].title, amb.speaker, amb.text, 'ДОСТАТЬ АК-47 ИЗ-ПОД СТОЛА!', () => {
             p.hasAK = true; p.wpn = 'ak47'; p.magAK = 30; p.ammo += 60;
-            isSitting = false;
             hideScreens(); $('mobile-controls').classList.remove('hidden'); $('hud-top').classList.remove('hidden');
             gameState = 'PLAYING'; playSound('reload'); toast('АК-47 В РУКАХ! РАССТРЕЛЯЙТЕ МАФИЮ!');
         });
@@ -308,10 +331,9 @@ window.addEventListener('DOMContentLoaded', () => {
         if (gameState !== 'PLAYING') return;
         if (fireHold && p.wpn === 'ak47') shoot();
 
-        const ch = CHAPTERS[chIdx];
-        if (ch.barAmbush && !ambushDone) {
-            if (Math.hypot(p.x - ch.barAmbush.tableX, p.y - ch.barAmbush.tableY) < 1.25) {
-                triggerBarAmbush(ch.barAmbush);
+        if (currentAmbush && !ambushDone) {
+            if (Math.hypot(p.x - currentAmbush.tableX, p.y - currentAmbush.tableY) < 1.35) {
+                triggerBarAmbush(currentAmbush);
                 return;
             }
         }
@@ -332,7 +354,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (cell === 3) { p.hp = Math.min(100, p.hp + 40); map[cy][cx] = 0; playSound('pickup'); toast('Аптечка (+40% HP)'); }
         else if (cell === 4) { p.ammo += 30; map[cy][cx] = 0; playSound('pickup'); toast('Патроны (+30)'); }
         else if (cell === 5) {
-            const cl = ch.clueText;
+            const cl = CHAPTERS[chIdx].clueText;
             if (clues.indexOf(cl) === -1) clues.push(cl);
             p.score += 500; map[cy][cx] = 0; playSound('pickup'); toast('Найдена улика! (+500)');
         } else if (cell === 2) {
@@ -376,7 +398,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const fin = CHAPTERS[chIdx], next = chIdx + 1;
         if (next >= CHAPTERS.length) {
             showScene('ФИНАЛ', fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ', () => {
-                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_gh_v3');
+                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_gh_v4');
                 $('end-title').textContent = 'ДЕЛО ЗАКРЫТО!';
                 $('end-text').textContent = `Синдикат разгромлен! Улик: ${clues.length}/6. Счет: ${p.score}`;
                 $('btn-retry').classList.add('hidden'); $('screen-end').classList.remove('hidden');
@@ -387,7 +409,6 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Отрисовка декораций (столы, рельсы, часы, фонари, колонны)
     function drawProp(sx, sy, sz, type) {
         const s = sz * 0.45;
         ctx.save(); ctx.translate(sx, sy);
@@ -462,7 +483,6 @@ window.addEventListener('DOMContentLoaded', () => {
         ctx.restore();
     }
 
-    // Отрисовка оружия (включая чёрно-белый 3D АК-47 с референса)
     function drawWeapon() {
         const bx = Math.cos(p.bob) * 14, by = Math.abs(Math.sin(p.bob)) * 11;
         const rec = p.shootT > 0 ? Math.sin((p.shootT / 14) * Math.PI) * 34 : 0;
@@ -481,29 +501,21 @@ window.addEventListener('DOMContentLoaded', () => {
             ctx.fillRect(-32, -142, 20, 76); ctx.strokeRect(-32, -142, 20, 76);
             ctx.fillStyle = '#333'; ctx.fillRect(-38, -94, 32, 34); ctx.strokeRect(-38, -94, 32, 34);
         } else {
-            // Чёрно-белый АК-47 по вашему 3D-референсу
             ctx.lineWidth = 2.5; ctx.strokeStyle = '#000';
-            // Скошенный светло-серый приклад (бывший оранжевый)
             ctx.fillStyle = '#bdbdbd';
             ctx.beginPath(); ctx.moveTo(-8, -50); ctx.lineTo(28, 10); ctx.lineTo(-4, 15); ctx.lineTo(-28, -48); ctx.closePath(); ctx.fill(); ctx.stroke();
-            // Графитовая ствольная коробка и ствол
             ctx.fillStyle = '#252525';
             ctx.fillRect(-34, -125, 22, 78); ctx.strokeRect(-34, -125, 22, 78);
             ctx.fillRect(-28, -185, 10, 62); ctx.strokeRect(-28, -185, 10, 62);
-            // Мушка на конце ствола
             ctx.fillRect(-31, -182, 16, 5);
-            // Светло-серый затвор (как на референсе)
             ctx.fillStyle = '#f2f2f2';
             ctx.fillRect(-14, -105, 6, 26); ctx.strokeRect(-14, -105, 6, 26);
-            // Светло-серое деревянное цевьё
             ctx.fillStyle = '#bdbdbd';
             ctx.fillRect(-36, -158, 26, 34); ctx.strokeRect(-36, -158, 26, 34);
-            // Изогнутый чёрный рожок АК-47
             ctx.fillStyle = '#1c1c1c';
             ctx.beginPath(); ctx.moveTo(-34, -102); ctx.quadraticCurveTo(-78, -95, -92, -62); ctx.lineTo(-74, -54); ctx.quadraticCurveTo(-62, -80, -34, -84); ctx.closePath(); ctx.fill(); ctx.stroke();
         }
 
-        // Белая перчатка детектива
         ctx.fillStyle = '#f5f5f5'; ctx.strokeStyle = '#000'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(-22, -45, 32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.lineWidth = 3; ctx.beginPath();
@@ -514,10 +526,9 @@ window.addEventListener('DOMContentLoaded', () => {
     function render() {
         if (gameState !== 'PLAYING') return;
         const ch = CHAPTERS[chIdx], zBuf = new Array(W);
-        ctx.fillStyle = ch.ceilColor; ctx.fillRect(0, 0, W, H / 2);
-        ctx.fillStyle = ch.floorColor; ctx.fillRect(0, H / 2, W, H / 2);
+        ctx.fillStyle = ch.ceilColor || '#1c1c1c'; ctx.fillRect(0, 0, W, H / 2);
+        ctx.fillStyle = ch.floorColor || '#333333'; ctx.fillRect(0, H / 2, W, H / 2);
 
-        // Рельсы и шпалы на полу станции
         if (ch.hasRails) {
             ctx.fillStyle = '#141414';
             for (let ry = H * 0.56; ry < H; ry += 28) ctx.fillRect(W * 0.25, ry, W * 0.5, 8);
@@ -552,7 +563,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
         const sp = new Array();
         enemies.forEach(e => { if (e.alive || e.deadT > 0) sp.push({ t: 'e', o: e, x: e.x, y: e.y }); });
-        if (ch.props) ch.props.forEach(pr => sp.push({ t: 'p', pt: pr.type, x: pr.x, y: pr.y }));
+        const propsList = ch.props ? ch.props.slice() : new Array();
+        if (currentAmbush && !propsList.some(pr => pr.type === 'bar_table')) {
+            propsList.push({ x: currentAmbush.tableX, y: currentAmbush.tableY, type: 'bar_table' });
+        }
+        propsList.forEach(pr => sp.push({ t: 'p', pt: pr.type, x: pr.x, y: pr.y }));
         for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) if (map[y][x] >= 2 && map[y][x] <= 5) sp.push({ t: 'i', it: map[y][x], x: x + 0.5, y: y + 0.5 });
         sp.forEach(s => s.d = Math.hypot(s.x - p.x, s.y - p.y));
         sp.sort((a, b) => b.d - a.d);
