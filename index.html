@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>РАЗБОЙ — Нуар-шутер 1933</title>
-    <link rel="stylesheet" href="style.css?v=30">
+    <link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
 <div id="game-wrapper">
@@ -16,18 +16,18 @@
         <div class="hud-badge" id="hud-hp">HP: 100%</div>
         <div class="hud-badge" id="hud-weapon">РЕВОЛЬВЕР: 6/30</div>
         <div class="hud-badge" id="hud-score">СЧЕТ: 0</div>
-        <button class="hud-btn" id="btn-journal">УЛИКИ</button>
-        <button class="hud-btn" id="btn-menu">МЕНЮ</button>
+        <button type="button" class="hud-btn" id="btn-journal">УЛИКИ</button>
+        <button type="button" class="hud-btn" id="btn-menu">МЕНЮ</button>
     </div>
 
     <div id="mobile-controls" class="hidden">
         <div id="left-touch-zone"><div id="joystick-base"><div id="joystick-knob"></div></div></div>
         <div id="right-look-zone"></div>
         <div id="action-buttons">
-            <button id="btn-kick" class="mob-btn small">ПИНОК</button>
-            <button id="btn-reload" class="mob-btn small">ПЕРЕЗ.</button>
-            <button id="btn-switch" class="mob-btn small">ОРУЖ.</button>
-            <button id="btn-shoot" class="mob-btn big">ОГОНЬ</button>
+            <button type="button" id="btn-kick" class="mob-btn small">ПИНОК</button>
+            <button type="button" id="btn-reload" class="mob-btn small">ПЕРЕЗ.</button>
+            <button type="button" id="btn-switch" class="mob-btn small">ОРУЖ.</button>
+            <button type="button" id="btn-shoot" class="mob-btn big">ОГОНЬ</button>
         </div>
     </div>
 
@@ -77,10 +77,13 @@
     </div>
 
     <div id="screen-scene" class="overlay-screen hidden">
+        <div class="film-strip left"></div>
+        <div class="film-strip right"></div>
         <div class="film-border">
             <div id="scene-tag" class="tag-text">СЦЕНА</div>
             <h2 id="scene-title">ГЛАВА I</h2>
-            <div class="story-box" id="scene-content"></div>
+            <canvas id="sceneCanvas" width="460" height="125" style="border:2px solid #dcdcdc; background:#0b0b0b; margin-bottom:10px; max-width:100%;"></canvas>
+            <div class="story-box" id="scene-content" style="min-height:95px; width:100%;"></div>
             <button type="button" class="btn" id="btn-scene-next">ПРОДОЛЖИТЬ</button>
         </div>
     </div>
@@ -103,8 +106,8 @@ window.onerror = function(msg, url, line) {
     if (st) st.textContent = 'ОШИБКА: ' + msg + ' (стр. ' + line + ')';
 };
 </script>
-<script src="data.js?v=30"></script>
-<script src="art.js?v=30"></script>
-<script src="game.js?v=30"></script>
+<script src="data.js?v=35"></script>
+<script src="art.js?v=35"></script>
+<script src="game.js?v=35"></script>
 </body>
 </html>
