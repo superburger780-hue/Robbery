@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>РАЗБОЙ — Нуар-шутер 1933</title>
-    <link rel="stylesheet" href="style.css?v=35">
+    <link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
 <div id="game-wrapper">
@@ -14,6 +14,7 @@
     <div id="hud-top" class="hidden">
         <div class="hud-badge" id="hud-chapter">ГЛАВА 1</div>
         <div class="hud-badge" id="hud-hp">HP: 100%</div>
+        <div class="hud-badge" id="hud-stam">БЕГ: 100%</div>
         <div class="hud-badge" id="hud-weapon">РЕВОЛЬВЕР: 6/30</div>
         <div class="hud-badge" id="hud-score">СЧЕТ: 0</div>
         <button type="button" class="hud-btn" id="btn-journal">УЛИКИ</button>
@@ -24,6 +25,7 @@
         <div id="left-touch-zone"><div id="joystick-base"><div id="joystick-knob"></div></div></div>
         <div id="right-look-zone"></div>
         <div id="action-buttons">
+            <button type="button" id="btn-sprint" class="mob-btn small">БЕГ</button>
             <button type="button" id="btn-kick" class="mob-btn small">ПИНОК</button>
             <button type="button" id="btn-reload" class="mob-btn small">ПЕРЕЗ.</button>
             <button type="button" id="btn-switch" class="mob-btn small">ОРУЖ.</button>
@@ -52,7 +54,7 @@
             <div class="menu-buttons noir-menu-list">
                 <button type="button" class="btn noir-btn" id="btn-new-game"><span class="suit">♠</span> НОВАЯ ИГРА</button>
                 <button type="button" class="btn noir-btn" id="btn-continue" disabled><span class="suit">♣</span> ПРОДОЛЖИТЬ ДЕЛО</button>
-                <button type="button" class="btn noir-btn" id="btn-chapters"><span class="suit">♦</span> АРХИВ ГЛАВ</button>
+                <button type="button" class="btn noir-btn" id="btn-chapters"><span class="suit">♦</span> АРХИВ ГЛАВ (26)</button>
                 <button type="button" class="btn noir-btn" id="btn-sound"><span class="suit">♥</span> ЗВУК: ВКЛ</button>
             </div>
 
@@ -64,7 +66,10 @@
         <div class="film-border">
             <h2>АРХИВ ДЕЛА (ВЫБОР ГЛАВЫ)</h2>
             <div id="chapters-list" class="chapters-grid"></div>
-            <button type="button" class="btn" id="btn-back-menu">НАЗАД</button>
+            <div class="menu-buttons">
+                <button type="button" class="btn" id="btn-unlock-all">ОТКРЫТЬ ВСЕ ГЛАВЫ</button>
+                <button type="button" class="btn" id="btn-back-menu">НАЗАД</button>
+            </div>
         </div>
     </div>
 
@@ -106,8 +111,8 @@ window.onerror = function(msg, url, line) {
     if (st) st.textContent = 'ОШИБКА: ' + msg + ' (стр. ' + line + ')';
 };
 </script>
-<script src="data.js?v=35"></script>
-<script src="art.js?v=35"></script>
-<script src="game.js?v=35"></script>
+<script src="data.js?v=40"></script>
+<script src="art.js?v=40"></script>
+<script src="game.js?v=40"></script>
 </body>
 </html>
