@@ -1,9 +1,8 @@
-window.addEventListener('DOMContentLoaded', function () {
+window.addEventListener('DOMContentLoaded', () => {
     const CHAPTERS = window.CHAPTERS;
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const W = canvas.width;
-    const H = canvas.height;
+    const W = canvas.width, H = canvas.height;
 
     let soundEnabled = true;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -13,668 +12,470 @@ window.addEventListener('DOMContentLoaded', function () {
         if (!soundEnabled || !AudioCtx) return;
         if (!audioCtx) audioCtx = new AudioCtx();
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        const now = audioCtx.currentTime;
-
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), now = audioCtx.currentTime;
+        osc.connect(gain); gain.connect(audioCtx.destination);
         if (type === 'revolver') {
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(195, now);
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(195, now);
             osc.frequency.exponentialRampToValueAtTime(26, now + 0.19);
-            gain.gain.setValueAtTime(0.32, now);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
+            gain.gain.setValueAtTime(0.32, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
             osc.start(now); osc.stop(now + 0.19);
         } else if (type === 'tommy') {
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(250, now);
+            osc.type = 'square'; osc.frequency.setValueAtTime(250, now);
             osc.frequency.exponentialRampToValueAtTime(42, now + 0.08);
-            gain.gain.setValueAtTime(0.24, now);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+            gain.gain.setValueAtTime(0.24, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
             osc.start(now); osc.stop(now + 0.08);
         } else if (type === 'pickup' || type === 'reload') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(520, now);
+            osc.type = 'sine'; osc.frequency.setValueAtTime(520, now);
             osc.frequency.setValueAtTime(780, now + 0.08);
-            gain.gain.setValueAtTime(0.22, now);
-            gain.gain.linearRampToValueAtTime(0.01, now + 0.18);
+            gain.gain.setValueAtTime(0.22, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.18);
             osc.start(now); osc.stop(now + 0.18);
         } else if (type === 'hit') {
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(95, now);
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(95, now);
             osc.frequency.linearRampToValueAtTime(38, now + 0.14);
-            gain.gain.setValueAtTime(0.28, now);
-            gain.gain.linearRampToValueAtTime(0.01, now + 0.14);
+            gain.gain.setValueAtTime(0.28, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.14);
             osc.start(now); osc.stop(now + 0.14);
         }
     }
 
-    let gameState = 'MENU';
-    let currentChapterIdx = 0;
-    let unlockedChapter = 0;
-    let collectedClues = new Array();
-    let currentMap = new Array();
-    let enemies = new Array();
-    let particles = new Array();
-    let damageFlash = 0;
-    let statusMessage = '';
-    let statusTimer = 0;
-    let sceneCallback = null;
-    let globalTick = 0;
+    let gameState = 'MENU', chIdx = 0, unlocked = 0, clues = new Array();
+    let map = new Array(), enemies = new Array(), parts = new Array();
+    let dmgFlash = 0, toastMsg = '', toastTime = 0, sceneCb = null, tick = 0;
 
-    const player = {
-        x: 1.5, y: 1.5, dir: 0, fov: Math.PI / 3, speed: 0.055, rotSpeed: 0.045,
-        hp: 100, score: 0, walkBob: 0, shootTimer: 0, reloadTimer: 0,
-        weapon: 'revolver', hasTommy: false, magRevolver: 6, magTommy: 30, reserveAmmo: 24
+    const p = {
+        x: 1.5, y: 1.5, dir: 0, fov: Math.PI / 3, spd: 0.055, rot: 0.045,
+        hp: 100, score: 0, bob: 0, shootT: 0, reloadT: 0,
+        wpn: 'revolver', tommy: false, magR: 6, magT: 30, ammo: 24
     };
 
-    function showToast(msg) {
-        statusMessage = msg;
-        statusTimer = 130;
-    }
+    const $ = id => document.getElementById(id);
+    const toast = msg => { toastMsg = msg; toastTime = 130; };
 
-    function saveProgress() {
+    function save() {
         try {
-            localStorage.setItem('razboy_mouse_v3', JSON.stringify({
-                chapter: currentChapterIdx,
-                unlocked: Math.max(unlockedChapter, currentChapterIdx),
-                hp: player.hp, score: player.score, hasTommy: player.hasTommy,
-                reserveAmmo: player.reserveAmmo, clues: collectedClues
+            localStorage.setItem('razboy_gh_v2', JSON.stringify({
+                ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp,
+                sc: p.score, tm: p.tommy, am: p.ammo, cl: clues
             }));
         } catch (e) {}
     }
 
-    function loadProgress() {
+    function load() {
         try {
-            const raw = localStorage.getItem('razboy_mouse_v3');
+            const raw = localStorage.getItem('razboy_gh_v2');
             return raw ? JSON.parse(raw) : null;
         } catch (e) { return null; }
     }
 
-    function updateMenuUI() {
-        const saved = loadProgress();
-        const contBtn = document.getElementById('btn-continue');
-        const info = document.getElementById('save-status');
-        if (saved) {
-            unlockedChapter = saved.unlocked || 0;
-            contBtn.disabled = false;
-            info.textContent = 'Сохранение: Глава ' + (saved.chapter + 1) + '/6 | Счет: ' + saved.score;
+    function updateMenu() {
+        const s = load();
+        if (s) {
+            unlocked = s.unl || 0;
+            $('btn-continue').disabled = false;
+            $('save-status').textContent = `Сохранение: Глава ${s.ch + 1}/6 | Счет: ${s.sc}`;
         } else {
-            contBtn.disabled = true;
-            info.textContent = 'Нет сохранений';
+            $('btn-continue').disabled = true;
+            $('save-status').textContent = 'Нет сохранений';
         }
     }
 
-    function hideAllScreens() {
+    function hideScreens() {
         document.querySelectorAll('.overlay-screen').forEach(el => el.classList.add('hidden'));
-        document.getElementById('mobile-controls').classList.add('hidden');
-        document.getElementById('hud-top').classList.add('hidden');
+        $('mobile-controls').classList.add('hidden');
+        $('hud-top').classList.add('hidden');
     }
 
     function openMenu() {
-        gameState = 'MENU';
-        hideAllScreens();
-        updateMenuUI();
-        document.getElementById('screen-menu').classList.remove('hidden');
+        gameState = 'MENU'; hideScreens(); updateMenu();
+        $('screen-menu').classList.remove('hidden');
     }
 
-    function openChaptersScreen() {
-        hideAllScreens();
-        const list = document.getElementById('chapters-list');
-        list.innerHTML = '';
-        for (let i = 0; i < CHAPTERS.length; i++) {
-            const btn = document.createElement('button');
-            btn.className = 'btn';
-            btn.textContent = 'ГЛАВА ' + (i + 1);
-            btn.disabled = i > unlockedChapter;
-            btn.onclick = function () { currentChapterIdx = i; showIntroScene(); };
-            list.appendChild(btn);
-        }
-        document.getElementById('screen-chapters').classList.remove('hidden');
+    function showScene(tag, title, spk, txt, btn, cb) {
+        gameState = 'SCENE'; hideScreens();
+        $('scene-tag').textContent = tag;
+        $('scene-title').textContent = title;
+        $('scene-content').innerHTML = `<b>${spk}</b><br><br>${txt}`;
+        $('btn-scene-next').textContent = btn;
+        sceneCb = cb;
+        $('screen-scene').classList.remove('hidden');
     }
 
-    function openJournalScreen() {
-        gameState = 'JOURNAL';
-        hideAllScreens();
-        const box = document.getElementById('clues-list');
-        box.innerHTML = collectedClues.length === 0
-            ? '<p>Улики пока не найдены!</p>'
-            : collectedClues.map(c => '<p>• ' + c + '</p>').join('');
-        document.getElementById('screen-journal').classList.remove('hidden');
+    function showIntro() {
+        const c = CHAPTERS[chIdx];
+        showScene('ВСТУПИТЕЛЬНАЯ СЦЕНА', c.title, c.introSpeaker, c.introText, 'НАЧАТЬ', launch);
     }
 
-    function closeJournalScreen() {
-        hideAllScreens();
-        document.getElementById('mobile-controls').classList.remove('hidden');
-        document.getElementById('hud-top').classList.remove('hidden');
+    function launch() {
+        const c = CHAPTERS[chIdx];
+        map = c.rawMap.map(r => r.split('').map(Number));
+        p.x = c.start.x; p.y = c.start.y; p.dir = c.start.dir;
+        p.shootT = 0; p.reloadT = 0; parts = new Array();
+        enemies = c.enemies.map(e => ({
+            x: e.x, y: e.y, hp: e.hp, maxHp: e.hp, type: e.type || 'thug',
+            alive: true, deadT: 0, bob: Math.random() * 6, cd: 65, flash: 0
+        }));
+        hideScreens();
+        $('mobile-controls').classList.remove('hidden');
+        $('hud-top').classList.remove('hidden');
         gameState = 'PLAYING';
+        toast(c.title);
     }
 
-    function showScene(tag, title, speaker, text, btnLabel, callback) {
-        gameState = 'SCENE';
-        hideAllScreens();
-        document.getElementById('scene-tag').textContent = tag;
-        document.getElementById('scene-title').textContent = title;
-        document.getElementById('scene-content').innerHTML = '<b>' + speaker + '</b><br><br>' + text;
-        document.getElementById('btn-scene-next').textContent = btnLabel;
-        sceneCallback = callback;
-        document.getElementById('screen-scene').classList.remove('hidden');
-    }
-
-    function showIntroScene() {
-        const ch = CHAPTERS[currentChapterIdx];
-        showScene('ВСТУПИТЕЛЬНАЯ СЦЕНА', ch.title, ch.introSpeaker, ch.introText, 'НАЧАТЬ', launchChapter);
-    }
-
-    function startNewGame() {
-        currentChapterIdx = 0; unlockedChapter = 0; collectedClues = new Array();
-        player.hp = 100; player.score = 0; player.hasTommy = false;
-        player.weapon = 'revolver'; player.magRevolver = 6; player.magTommy = 30; player.reserveAmmo = 24;
-        saveProgress();
-        showIntroScene();
-    }
-
-    function continueGame() {
-        const saved = loadProgress();
-        if (!saved) return startNewGame();
-        currentChapterIdx = saved.chapter || 0;
-        unlockedChapter = saved.unlocked || currentChapterIdx;
-        collectedClues = Array.isArray(saved.clues) ? saved.clues : new Array();
-        player.hp = saved.hp || 100; player.score = saved.score || 0;
-        player.hasTommy = Boolean(saved.hasTommy); player.reserveAmmo = saved.reserveAmmo || 24;
-        showIntroScene();
-    }
-
-    function launchChapter() {
-        const ch = CHAPTERS[currentChapterIdx];
-        currentMap = new Array();
-        for (let r = 0; r < ch.rawMap.length; r++) {
-            const row = new Array();
-            for (let c = 0; c < ch.rawMap[r].length; c++) row.push(Number(ch.rawMap[r].charAt(c)));
-            currentMap.push(row);
-        }
-        player.x = ch.start.x; player.y = ch.start.y; player.dir = ch.start.dir;
-        player.shootTimer = 0; player.reloadTimer = 0; particles = new Array();
-        enemies = new Array();
-        for (let i = 0; i < ch.enemies.length; i++) {
-            const e = ch.enemies[i];
-            enemies.push({
-                x: e.x, y: e.y, hp: e.hp, maxHp: e.hp,
-                type: e.type || 'thug', alive: true, deathTimer: 0,
-                bob: Math.random() * 6, attackCooldown: 65, hitFlash: 0
-            });
-        }
-        hideAllScreens();
-        document.getElementById('mobile-controls').classList.remove('hidden');
-        document.getElementById('hud-top').classList.remove('hidden');
-        gameState = 'PLAYING';
-        showToast(ch.title);
-    }
-
-    function retryChapter() {
-        const saved = loadProgress();
-        player.hp = saved ? Math.max(60, saved.hp) : 100;
-        player.reserveAmmo = saved ? Math.max(24, saved.reserveAmmo) : 24;
-        player.magRevolver = 6;
-        if (player.hasTommy) player.magTommy = 30;
-        launchChapter();
-    }
-
-    document.getElementById('btn-new-game').onclick = startNewGame;
-    document.getElementById('btn-continue').onclick = continueGame;
-    document.getElementById('btn-chapters').onclick = openChaptersScreen;
-    document.getElementById('btn-back-menu').onclick = openMenu;
-    document.getElementById('btn-scene-next').onclick = function () { if (sceneCallback) sceneCallback(); };
-    document.getElementById('btn-menu').onclick = openMenu;
-    document.getElementById('btn-journal').onclick = openJournalScreen;
-    document.getElementById('btn-close-journal').onclick = closeJournalScreen;
-    document.getElementById('btn-retry').onclick = retryChapter;
-    document.getElementById('btn-end-menu').onclick = openMenu;
-    document.getElementById('btn-sound').onclick = function (e) {
-        soundEnabled = !soundEnabled;
-        e.target.textContent = soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ';
+    $('btn-new-game').onclick = () => {
+        chIdx = 0; unlocked = 0; clues = new Array();
+        Object.assign(p, { hp: 100, score: 0, tommy: false, wpn: 'revolver', magR: 6, magT: 30, ammo: 24 });
+        save(); showIntro();
     };
 
+    $('btn-continue').onclick = () => {
+        const s = load();
+        if (!s) return $('btn-new-game').click();
+        chIdx = s.ch || 0; unlocked = s.unl || chIdx;
+        clues = Array.isArray(s.cl) ? s.cl : new Array();
+        Object.assign(p, { hp: s.hp || 100, score: s.sc || 0, tommy: !!s.tm, ammo: s.am || 24 });
+        showIntro();
+    };
+
+    $('btn-chapters').onclick = () => {
+        hideScreens();
+        const list = $('chapters-list'); list.innerHTML = '';
+        CHAPTERS.forEach((_, i) => {
+            const b = document.createElement('button');
+            b.className = 'btn'; b.textContent = `ГЛАВА ${i + 1}`; b.disabled = i > unlocked;
+            b.onclick = () => { chIdx = i; showIntro(); };
+            list.appendChild(b);
+        });
+        $('screen-chapters').classList.remove('hidden');
+    };
+
+    $('btn-journal').onclick = () => {
+        gameState = 'JOURNAL'; hideScreens();
+        $('clues-list').innerHTML = clues.length ? clues.map(c => `<p>• ${c}</p>`).join('') : '<p>Улики пока не найдены!</p>';
+        $('screen-journal').classList.remove('hidden');
+    };
+
+    $('btn-close-journal').onclick = () => {
+        hideScreens(); $('mobile-controls').classList.remove('hidden'); $('hud-top').classList.remove('hidden');
+        gameState = 'PLAYING';
+    };
+
+    $('btn-retry').onclick = () => {
+        const s = load();
+        p.hp = s ? Math.max(60, s.hp) : 100; p.ammo = s ? Math.max(24, s.am) : 24;
+        p.magR = 6; if (p.tommy) p.magT = 30;
+        launch();
+    };
+
+    $('btn-back-menu').onclick = openMenu;
+    $('btn-menu').onclick = openMenu;
+    $('btn-end-menu').onclick = openMenu;
+    $('btn-scene-next').onclick = () => { if (sceneCb) sceneCb(); };
+    $('btn-sound').onclick = e => { soundEnabled = !soundEnabled; e.target.textContent = soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ'; };
+
+    // Управление Standoff 2
     const keys = {};
-    window.onkeydown = function (e) {
+    window.onkeydown = e => {
         keys[e.code] = true;
         if (gameState !== 'PLAYING') return;
         if (e.code === 'Space') shoot();
-        if (e.code === 'KeyR') reloadWeapon();
-        if (e.code === 'KeyQ') switchWeapon();
+        if (e.code === 'KeyR') reload();
+        if (e.code === 'KeyQ') switchWpn();
     };
-    window.onkeyup = function (e) { keys[e.code] = false; };
+    window.onkeyup = e => { keys[e.code] = false; };
 
-    let mouseDrag = false, lastMouseX = 0;
-    canvas.onmousedown = function (e) {
-        if (gameState === 'PLAYING') { mouseDrag = true; lastMouseX = e.clientX; shoot(); }
-    };
-    window.onmouseup = function () { mouseDrag = false; };
-    window.onmousemove = function (e) {
-        if (gameState === 'PLAYING' && mouseDrag) {
-            player.dir += (e.clientX - lastMouseX) * 0.006;
-            lastMouseX = e.clientX;
-        }
-    };
+    let mDrag = false, lastMX = 0;
+    canvas.onmousedown = e => { if (gameState === 'PLAYING') { mDrag = true; lastMX = e.clientX; shoot(); } };
+    window.onmouseup = () => { mDrag = false; };
+    window.onmousemove = e => { if (gameState === 'PLAYING' && mDrag) { p.dir += (e.clientX - lastMX) * 0.006; lastMX = e.clientX; } };
 
-    const leftZone = document.getElementById('left-touch-zone');
-    const joyBase = document.getElementById('joystick-base');
-    const joyKnob = document.getElementById('joystick-knob');
-    const joyInput = { forward: 0, strafe: 0 };
-    let joyId = null;
+    const joy = { fwd: 0, str: 0 };
+    let joyId = null, lookId = null, lastLX = 0;
 
     function moveJoy(t) {
-        const rect = joyBase.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, max = 42;
-        let dx = t.clientX - cx, dy = t.clientY - cy, d = Math.hypot(dx, dy);
-        if (d > max) { dx = (dx / d) * max; dy = (dy / d) * max; }
-        joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-        joyInput.strafe = dx / max;
-        joyInput.forward = -dy / max;
+        const r = $('joystick-base').getBoundingClientRect();
+        let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy);
+        if (d > 42) { dx = (dx / d) * 42; dy = (dy / d) * 42; }
+        $('joystick-knob').style.transform = `translate(${dx}px,${dy}px)`;
+        joy.str = dx / 42; joy.fwd = -dy / 42;
     }
 
-    leftZone.addEventListener('touchstart', function (e) {
-        e.preventDefault();
-        if (joyId !== null) return;
-        const t = e.changedTouches.item(0);
-        joyId = t.identifier; moveJoy(t);
+    $('left-touch-zone').addEventListener('touchstart', e => {
+        e.preventDefault(); if (joyId !== null) return;
+        const t = e.changedTouches.item(0); joyId = t.identifier; moveJoy(t);
     }, { passive: false });
 
-    leftZone.addEventListener('touchmove', function (e) {
+    $('left-touch-zone').addEventListener('touchmove', e => {
         e.preventDefault();
-        for (let i = 0; i < e.changedTouches.length; i++) {
-            const t = e.changedTouches.item(i);
-            if (t.identifier === joyId) moveJoy(t);
-        }
+        for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches.item(i).identifier === joyId) moveJoy(e.changedTouches.item(i));
     }, { passive: false });
 
-    function endJoy(e) {
+    const endJoy = e => {
         for (let i = 0; i < e.changedTouches.length; i++) {
             if (e.changedTouches.item(i).identifier === joyId) {
-                joyId = null; joyInput.forward = 0; joyInput.strafe = 0;
-                joyKnob.style.transform = 'translate(0px, 0px)';
+                joyId = null; joy.fwd = 0; joy.str = 0;
+                $('joystick-knob').style.transform = 'translate(0px,0px)';
             }
         }
-    }
-    leftZone.addEventListener('touchend', endJoy);
-    leftZone.addEventListener('touchcancel', endJoy);
+    };
+    $('left-touch-zone').addEventListener('touchend', endJoy);
+    $('left-touch-zone').addEventListener('touchcancel', endJoy);
 
-    const rightZone = document.getElementById('right-look-zone');
-    let lookId = null, lastLookX = 0;
-
-    rightZone.addEventListener('touchstart', function (e) {
-        e.preventDefault();
-        if (lookId !== null) return;
-        const t = e.changedTouches.item(0);
-        lookId = t.identifier; lastLookX = t.clientX;
+    $('right-look-zone').addEventListener('touchstart', e => {
+        e.preventDefault(); if (lookId !== null) return;
+        const t = e.changedTouches.item(0); lookId = t.identifier; lastLX = t.clientX;
     }, { passive: false });
 
-    rightZone.addEventListener('touchmove', function (e) {
+    $('right-look-zone').addEventListener('touchmove', e => {
         e.preventDefault();
         for (let i = 0; i < e.changedTouches.length; i++) {
             const t = e.changedTouches.item(i);
-            if (t.identifier === lookId) {
-                player.dir += (t.clientX - lastLookX) * 0.0085;
-                lastLookX = t.clientX;
-            }
+            if (t.identifier === lookId) { p.dir += (t.clientX - lastLX) * 0.0085; lastLX = t.clientX; }
         }
     }, { passive: false });
 
-    function endLook(e) {
-        for (let i = 0; i < e.changedTouches.length; i++) {
-            if (e.changedTouches.item(i).identifier === lookId) lookId = null;
-        }
-    }
-    rightZone.addEventListener('touchend', endLook);
-    rightZone.addEventListener('touchcancel', endLook);
+    const endLook = e => {
+        for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches.item(i).identifier === lookId) lookId = null;
+    };
+    $('right-look-zone').addEventListener('touchend', endLook);
+    $('right-look-zone').addEventListener('touchcancel', endLook);
 
-    document.getElementById('btn-shoot').addEventListener('touchstart', function (e) { e.preventDefault(); if (gameState === 'PLAYING') shoot(); });
-    document.getElementById('btn-reload').addEventListener('touchstart', function (e) { e.preventDefault(); if (gameState === 'PLAYING') reloadWeapon(); });
-    document.getElementById('btn-switch').addEventListener('touchstart', function (e) { e.preventDefault(); if (gameState === 'PLAYING') switchWeapon(); });
+    $('btn-shoot').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') shoot(); });
+    $('btn-reload').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') reload(); });
+    $('btn-switch').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') switchWpn(); });
 
-    function switchWeapon() {
-        if (!player.hasTommy) { showToast('Автомат Томпсона еще не найден!'); return; }
-        player.weapon = player.weapon === 'revolver' ? 'tommy' : 'revolver';
-        playSound('reload'); showToast(player.weapon === 'revolver' ? 'Револьвер' : 'Автомат Томпсона');
+    function switchWpn() {
+        if (!p.tommy) return toast('Автомат Томпсона еще не найден!');
+        p.wpn = p.wpn === 'revolver' ? 'tommy' : 'revolver';
+        playSound('reload'); toast(p.wpn === 'revolver' ? 'Револьвер' : 'Автомат Томпсона');
     }
 
-    function reloadWeapon() {
-        if (player.reloadTimer > 0) return;
-        const maxMag = player.weapon === 'revolver' ? 6 : 30;
-        const curMag = player.weapon === 'revolver' ? player.magRevolver : player.magTommy;
-        const need = maxMag - curMag;
-        if (need <= 0 || player.reserveAmmo <= 0) return;
-        const take = Math.min(need, player.reserveAmmo);
-        if (player.weapon === 'revolver') player.magRevolver += take; else player.magTommy += take;
-        player.reserveAmmo -= take; player.reloadTimer = 24;
-        playSound('reload'); showToast('Перезарядка...');
+    function reload() {
+        if (p.reloadT > 0) return;
+        const max = p.wpn === 'revolver' ? 6 : 30, cur = p.wpn === 'revolver' ? p.magR : p.magT, need = max - cur;
+        if (need <= 0 || p.ammo <= 0) return;
+        const take = Math.min(need, p.ammo);
+        if (p.wpn === 'revolver') p.magR += take; else p.magT += take;
+        p.ammo -= take; p.reloadT = 24; playSound('reload'); toast('Перезарядка...');
     }
 
     function shoot() {
-        if (player.shootTimer > 0 || player.reloadTimer > 0) return;
-        if (player.weapon === 'revolver') {
-            if (player.magRevolver <= 0) return reloadWeapon();
-            player.magRevolver--; player.shootTimer = 14; playSound('revolver');
+        if (p.shootT > 0 || p.reloadT > 0) return;
+        if (p.wpn === 'revolver') {
+            if (p.magR <= 0) return reload();
+            p.magR--; p.shootT = 14; playSound('revolver');
         } else {
-            if (player.magTommy <= 0) return reloadWeapon();
-            player.magTommy--; player.shootTimer = 6; playSound('tommy');
+            if (p.magT <= 0) return reload();
+            p.magT--; p.shootT = 6; playSound('tommy');
         }
-        let hitEnemy = null, minDist = Infinity;
-        for (let i = 0; i < enemies.length; i++) {
-            const enemy = enemies[i]; if (!enemy.alive) continue;
-            const dx = enemy.x - player.x, dy = enemy.y - player.y, dist = Math.hypot(dx, dy);
-            let angle = Math.atan2(dy, dx) - player.dir;
-            while (angle < -Math.PI) angle += Math.PI * 2;
-            while (angle > Math.PI) angle -= Math.PI * 2;
-            const spread = player.weapon === 'revolver' ? 0.16 : 0.22;
-            if (Math.abs(angle) < spread && dist < minDist && hasLOS(player.x, player.y, enemy.x, enemy.y)) {
-                minDist = dist; hitEnemy = enemy;
-            }
-        }
-        if (hitEnemy) {
-            hitEnemy.hp -= (player.weapon === 'revolver' ? 2 : 1);
-            hitEnemy.hitFlash = 6; playSound('hit');
-            for (let p = 0; p < 5; p++) {
-                particles.push({
-                    x: W / 2 + (Math.random() - 0.5) * 40,
-                    y: H / 2 + (Math.random() - 0.5) * 40,
-                    vx: (Math.random() - 0.5) * 6,
-                    vy: (Math.random() - 0.5) * 6 - 2,
-                    life: 18
-                });
-            }
-            if (hitEnemy.hp <= 0) {
-                hitEnemy.alive = false;
-                hitEnemy.deathTimer = 25;
-                player.score += hitEnemy.maxHp * 100;
-            }
+        let hit = null, minD = Infinity;
+        enemies.forEach(e => {
+            if (!e.alive) return;
+            const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+            let a = Math.atan2(dy, dx) - p.dir;
+            while (a < -Math.PI) a += Math.PI * 2; while (a > Math.PI) a -= Math.PI * 2;
+            if (Math.abs(a) < (p.wpn === 'revolver' ? 0.16 : 0.22) && d < minD && hasLOS(p.x, p.y, e.x, e.y)) { minD = d; hit = e; }
+        });
+        if (hit) {
+            hit.hp -= p.wpn === 'revolver' ? 2 : 1; hit.flash = 6; playSound('hit');
+            for (let i = 0; i < 5; i++) parts.push({ x: W / 2 + (Math.random() - 0.5) * 40, y: H / 2 + (Math.random() - 0.5) * 40, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6 - 2, life: 18 });
+            if (hit.hp <= 0) { hit.alive = false; hit.deadT = 25; p.score += hit.maxHp * 100; }
         }
     }
 
     function hasLOS(x1, y1, x2, y2) {
-        const dist = Math.hypot(x2 - x1, y2 - y1), steps = Math.floor(dist * 5);
+        const steps = Math.floor(Math.hypot(x2 - x1, y2 - y1) * 5);
         for (let i = 1; i < steps; i++) {
             const tx = Math.floor(x1 + ((x2 - x1) * i) / steps), ty = Math.floor(y1 + ((y2 - y1) * i) / steps);
-            if (currentMap[ty] && currentMap[ty][tx] === 1) return false;
+            if (map[ty] && map[ty][tx] === 1) return false;
         }
         return true;
     }
 
-    function walkable(gx, gy) {
-        return currentMap[gy] && currentMap[gy][gx] !== undefined && currentMap[gy][gx] !== 1;
-    }
+    const walk = (x, y) => map[y] && map[y][x] !== undefined && map[y][x] !== 1;
 
     function update() {
-        globalTick++;
+        tick++;
         if (gameState !== 'PLAYING') return;
-        let fwd = 0, str = 0;
-        if (keys['KeyW'] || keys['ArrowUp']) fwd += 1;
-        if (keys['KeyS'] || keys['ArrowDown']) fwd -= 1;
-        if (keys['KeyA']) str -= 1;
-        if (keys['KeyD']) str += 1;
-        if (keys['ArrowLeft']) player.dir -= player.rotSpeed;
-        if (keys['ArrowRight']) player.dir += player.rotSpeed;
-        if (Math.abs(joyInput.forward) > 0.15) fwd += joyInput.forward;
-        if (Math.abs(joyInput.strafe) > 0.15) str += joyInput.strafe;
+        let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + (Math.abs(joy.fwd) > 0.15 ? joy.fwd : 0);
+        let str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + (Math.abs(joy.str) > 0.15 ? joy.str : 0);
+        if (keys.ArrowLeft) p.dir -= p.rot; if (keys.ArrowRight) p.dir += p.rot;
 
-        const mx = (Math.cos(player.dir) * fwd - Math.sin(player.dir) * str) * player.speed;
-        const my = (Math.sin(player.dir) * fwd + Math.cos(player.dir) * str) * player.speed;
-        if (mx !== 0 || my !== 0) {
-            if (walkable(Math.floor(player.x + mx), Math.floor(player.y))) player.x += mx;
-            if (walkable(Math.floor(player.x), Math.floor(player.y + my))) player.y += my;
-            player.walkBob += 0.22;
-        } else player.walkBob += 0.05;
+        const mx = (Math.cos(p.dir) * fwd - Math.sin(p.dir) * str) * p.spd;
+        const my = (Math.sin(p.dir) * fwd + Math.cos(p.dir) * str) * p.spd;
+        if (mx || my) {
+            if (walk(Math.floor(p.x + mx), Math.floor(p.y))) p.x += mx;
+            if (walk(Math.floor(p.x), Math.floor(p.y + my))) p.y += my;
+            p.bob += 0.22;
+        } else p.bob += 0.05;
 
-        const cx = Math.floor(player.x), cy = Math.floor(player.y);
-        const cell = (currentMap[cy] && currentMap[cy][cx] !== undefined) ? currentMap[cy][cx] : 0;
-
-        if (cell === 3) {
-            player.hp = Math.min(100, player.hp + 40); currentMap[cy][cx] = 0;
-            playSound('pickup'); showToast('Аптечка (+40% HP)');
-        } else if (cell === 4) {
-            player.reserveAmmo += 18; currentMap[cy][cx] = 0;
-            playSound('pickup'); showToast('Патроны (+18)');
-        } else if (cell === 5) {
-            const clue = CHAPTERS[currentChapterIdx].clueText;
-            if (collectedClues.indexOf(clue) === -1) collectedClues.push(clue);
-            player.score += 500; currentMap[cy][cx] = 0;
-            playSound('pickup'); showToast('Найдена улика! (+500)');
+        const cx = Math.floor(p.x), cy = Math.floor(p.y), cell = (map[cy] && map[cy][cx]) || 0;
+        if (cell === 3) { p.hp = Math.min(100, p.hp + 40); map[cy][cx] = 0; playSound('pickup'); toast('Аптечка (+40% HP)'); }
+        else if (cell === 4) { p.ammo += 18; map[cy][cx] = 0; playSound('pickup'); toast('Патроны (+18)'); }
+        else if (cell === 5) {
+            const cl = CHAPTERS[chIdx].clueText;
+            if (clues.indexOf(cl) === -1) clues.push(cl);
+            p.score += 500; map[cy][cx] = 0; playSound('pickup'); toast('Найдена улика! (+500)');
         } else if (cell === 6) {
-            player.hasTommy = true; player.weapon = 'tommy'; player.magTommy = 30; player.reserveAmmo += 30;
-            currentMap[cy][cx] = 0; playSound('pickup'); showToast('Найден Автомат Томпсона!');
+            p.tommy = true; p.wpn = 'tommy'; p.magT = 30; p.ammo += 30;
+            map[cy][cx] = 0; playSound('pickup'); toast('Найден Автомат Томпсона!');
         } else if (cell === 2) {
-            currentMap[cy][cx] = 0; playSound('pickup'); handleChapterExit(); return;
+            map[cy][cx] = 0; playSound('pickup'); exitChapter(); return;
         }
 
-        if (player.shootTimer > 0) player.shootTimer--;
-        if (player.reloadTimer > 0) player.reloadTimer--;
-        if (damageFlash > 0) damageFlash--;
-        if (statusTimer > 0) statusTimer--;
+        if (p.shootT > 0) p.shootT--; if (p.reloadT > 0) p.reloadT--;
+        if (dmgFlash > 0) dmgFlash--; if (toastTime > 0) toastTime--;
 
-        for (let i = particles.length - 1; i >= 0; i--) {
-            particles[i].x += particles[i].vx; particles[i].y += particles[i].vy; particles[i].life--;
-            if (particles[i].life <= 0) particles.splice(i, 1);
+        for (let i = parts.length - 1; i >= 0; i--) {
+            parts[i].x += parts[i].vx; parts[i].y += parts[i].vy;
+            if (--parts[i].life <= 0) parts.splice(i, 1);
         }
 
-        for (let i = 0; i < enemies.length; i++) {
-            const e = enemies[i];
-            if (!e.alive) { if (e.deathTimer > 0) e.deathTimer--; continue; }
-            e.bob += 0.12; if (e.hitFlash > 0) e.hitFlash--;
-            const dx = player.x - e.x, dy = player.y - e.y, dist = Math.hypot(dx, dy);
-            if (dist < 9 && hasLOS(e.x, e.y, player.x, player.y)) {
-                if (dist > 2.2) {
-                    const spd = e.type === 'boss' ? 0.025 : 0.02, vx = (dx / dist) * spd, vy = (dy / dist) * spd;
-                    if (walkable(Math.floor(e.x + vx), Math.floor(e.y))) e.x += vx;
-                    if (walkable(Math.floor(e.x), Math.floor(e.y + vy))) e.y += vy;
+        enemies.forEach(e => {
+            if (!e.alive) { if (e.deadT > 0) e.deadT--; return; }
+            e.bob += 0.12; if (e.flash > 0) e.flash--;
+            const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy);
+            if (d < 9 && hasLOS(e.x, e.y, p.x, p.y)) {
+                if (d > 2.2) {
+                    const s = e.type === 'boss' ? 0.025 : 0.02, vx = (dx / d) * s, vy = (dy / d) * s;
+                    if (walk(Math.floor(e.x + vx), Math.floor(e.y))) e.x += vx;
+                    if (walk(Math.floor(e.x), Math.floor(e.y + vy))) e.y += vy;
                 }
-                e.attackCooldown--;
-                if (e.attackCooldown <= 0) {
-                    e.attackCooldown = e.type === 'boss' ? 50 : 85;
-                    player.hp -= e.type === 'boss' ? 18 : 12; damageFlash = 10; playSound('hit');
-                    if (player.hp <= 0) { gameOver(); return; }
+                if (--e.cd <= 0) {
+                    e.cd = e.type === 'boss' ? 50 : 85;
+                    p.hp -= e.type === 'boss' ? 18 : 12; dmgFlash = 10; playSound('hit');
+                    if (p.hp <= 0) { gameState = 'END'; hideScreens(); $('end-title').textContent = 'ВЫ ПОДСТРЕЛЕНЫ'; $('end-text').textContent = 'Гангстеры оказались быстрее!'; $('btn-retry').classList.remove('hidden'); $('screen-end').classList.remove('hidden'); }
                 }
             }
-        }
+        });
 
-        document.getElementById('hud-chapter').textContent = 'ГЛАВА ' + (currentChapterIdx + 1) + '/6';
-        document.getElementById('hud-hp').textContent = 'HP: ' + Math.max(0, player.hp) + '%';
-        const mag = player.weapon === 'revolver' ? (player.magRevolver + '/6') : (player.magTommy + '/30');
-        document.getElementById('hud-weapon').textContent = (player.weapon === 'revolver' ? 'РЕВОЛЬВЕР: ' : 'ТОМПСОН: ') + mag + ' (+' + player.reserveAmmo + ')';
-        document.getElementById('hud-score').textContent = 'СЧЕТ: ' + player.score;
+        $('hud-chapter').textContent = `ГЛАВА ${chIdx + 1}/6`;
+        $('hud-hp').textContent = `HP: ${Math.max(0, p.hp)}%`;
+        $('hud-weapon').textContent = `${p.wpn === 'revolver' ? 'РЕВОЛЬВЕР' : 'ТОМПСОН'}: ${p.wpn === 'revolver' ? `${p.magR}/6` : `${p.magT}/30`} (+${p.ammo})`;
+        $('hud-score').textContent = `СЧЕТ: ${p.score}`;
     }
 
-    function handleChapterExit() {
-        const fin = CHAPTERS[currentChapterIdx], next = currentChapterIdx + 1;
+    function exitChapter() {
+        const fin = CHAPTERS[chIdx], next = chIdx + 1;
         if (next >= CHAPTERS.length) {
-            showScene('ФИНАЛ', fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ', function () {
-                gameState = 'END'; hideAllScreens(); localStorage.removeItem('razboy_mouse_v3');
-                document.getElementById('end-title').textContent = 'ДЕЛО ЗАКРЫТО!';
-                document.getElementById('end-text').textContent = 'Синдикат разгромлен! Улик: ' + collectedClues.length + '/6. Счет: ' + player.score;
-                document.getElementById('btn-retry').classList.add('hidden');
-                document.getElementById('screen-end').classList.remove('hidden');
+            showScene('ФИНАЛ', fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ', () => {
+                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_gh_v2');
+                $('end-title').textContent = 'ДЕЛО ЗАКРЫТО!';
+                $('end-text').textContent = `Синдикат разгромлен! Улик: ${clues.length}/6. Счет: ${p.score}`;
+                $('btn-retry').classList.add('hidden'); $('screen-end').classList.remove('hidden');
             });
         } else {
-            currentChapterIdx = next; unlockedChapter = Math.max(unlockedChapter, currentChapterIdx); saveProgress();
-            showScene('ИТОГ ГЛАВЫ', fin.title, fin.outroSpeaker, fin.outroText, 'К СЛЕДУЮЩЕЙ ГЛАВЕ', showIntroScene);
+            chIdx = next; unlocked = Math.max(unlocked, chIdx); save();
+            showScene('ИТОГ ГЛАВЫ', fin.title, fin.outroSpeaker, fin.outroText, 'К СЛЕДУЮЩЕЙ ГЛАВЕ', showIntro);
         }
     }
 
-    function gameOver() {
-        gameState = 'END'; hideAllScreens();
-        document.getElementById('end-title').textContent = 'ВЫ ПОДСТРЕЛЕНЫ';
-        document.getElementById('end-text').textContent = 'Гангстеры оказались быстрее. Попробуйте еще раз!';
-        document.getElementById('btn-retry').classList.remove('hidden');
-        document.getElementById('screen-end').classList.remove('hidden');
-    }
-
-    function drawEnemy(sx, sy, size, enemy) {
-        const isDying = !enemy.alive && enemy.deathTimer > 0, dp = isDying ? (25 - enemy.deathTimer) / 25 : 0;
-        const bounce = isDying ? -dp * size * 0.6 : Math.sin(enemy.bob) * (size * 0.05), sc = enemy.type === 'boss' ? 1.25 : 1.0;
-        const w = size * 0.52 * sc, h = size * 0.85 * sc;
-        ctx.save(); ctx.translate(sx, sy + bounce);
-        if (isDying) { ctx.rotate(dp * Math.PI * 2); ctx.globalAlpha = 1 - dp; }
-        const dark = enemy.hitFlash > 0 ? '#fff' : '#111', light = enemy.hitFlash > 0 ? '#000' : '#eee';
-
-        const leg = Math.sin(enemy.bob) * w * 0.08;
-        ctx.strokeStyle = dark; ctx.lineWidth = Math.max(3, w * 0.13); ctx.beginPath();
+    function drawEnemy(sx, sy, sz, e) {
+        const dead = !e.alive && e.deadT > 0, dp = dead ? (25 - e.deadT) / 25 : 0;
+        const b = dead ? -dp * sz * 0.6 : Math.sin(e.bob) * sz * 0.05, sc = e.type === 'boss' ? 1.25 : 1;
+        const w = sz * 0.52 * sc, h = sz * 0.85 * sc, dk = e.flash ? '#fff' : '#111', lt = e.flash ? '#000' : '#eee';
+        ctx.save(); ctx.translate(sx, sy + b);
+        if (dead) { ctx.rotate(dp * Math.PI * 2); ctx.globalAlpha = 1 - dp; }
+        const leg = Math.sin(e.bob) * w * 0.08;
+        ctx.strokeStyle = dk; ctx.lineWidth = Math.max(3, w * 0.13); ctx.beginPath();
         ctx.moveTo(-w * 0.16, h * 0.35); ctx.quadraticCurveTo(-w * 0.25 + leg, h * 0.45, -w * 0.2, h * 0.56);
         ctx.moveTo(w * 0.16, h * 0.35); ctx.quadraticCurveTo(w * 0.25 - leg, h * 0.45, w * 0.2, h * 0.56); ctx.stroke();
-
-        ctx.fillStyle = dark; ctx.beginPath();
-        ctx.moveTo(-w * 0.42, -h * 0.02); ctx.lineTo(w * 0.42, -h * 0.02);
-        ctx.lineTo(w * 0.55, h * 0.42); ctx.lineTo(-w * 0.55, h * 0.42); ctx.closePath(); ctx.fill();
-
-        ctx.fillStyle = light; ctx.beginPath();
-        ctx.moveTo(-w * 0.14, -h * 0.02); ctx.lineTo(w * 0.14, -h * 0.02); ctx.lineTo(0, h * 0.18); ctx.fill();
-        ctx.fillStyle = dark; ctx.fillRect(-w * 0.03, 0, w * 0.06, h * 0.14);
-
+        ctx.fillStyle = dk; ctx.beginPath(); ctx.moveTo(-w * 0.42, -h * 0.02); ctx.lineTo(w * 0.42, -h * 0.02); ctx.lineTo(w * 0.55, h * 0.42); ctx.lineTo(-w * 0.55, h * 0.42); ctx.fill();
+        ctx.fillStyle = lt; ctx.beginPath(); ctx.moveTo(-w * 0.14, -h * 0.02); ctx.lineTo(w * 0.14, -h * 0.02); ctx.lineTo(0, h * 0.18); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(w * 0.42, h * 0.14, w * 0.12, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#000'; ctx.fillRect(w * 0.35, h * 0.08, w * 0.26, h * 0.06);
-
-        ctx.fillStyle = dark; ctx.beginPath();
-        ctx.arc(-w * 0.28, -h * 0.34, w * 0.15, 0, Math.PI * 2); ctx.arc(w * 0.28, -h * 0.34, w * 0.15, 0, Math.PI * 2); ctx.fill();
-
-        ctx.fillStyle = light; ctx.beginPath(); ctx.arc(0, -h * 0.18, w * 0.34, 0, Math.PI * 2); ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke();
-
-        ctx.fillStyle = '#000'; ctx.beginPath();
-        ctx.arc(-w * 0.11, -h * 0.21, w * 0.075, 0.25, Math.PI * 1.75); ctx.lineTo(-w * 0.11, -h * 0.21); ctx.fill();
+        ctx.fillStyle = dk; ctx.beginPath(); ctx.arc(-w * 0.28, -h * 0.34, w * 0.15, 0, Math.PI * 2); ctx.arc(w * 0.28, -h * 0.34, w * 0.15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = lt; ctx.beginPath(); ctx.arc(0, -h * 0.18, w * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke();
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(-w * 0.11, -h * 0.21, w * 0.075, 0.25, Math.PI * 1.75); ctx.lineTo(-w * 0.11, -h * 0.21); ctx.fill();
         ctx.beginPath(); ctx.arc(w * 0.11, -h * 0.21, w * 0.075, 0.25, Math.PI * 1.75); ctx.lineTo(w * 0.11, -h * 0.21); ctx.fill();
-
-        ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(0, -h * 0.33, w * 0.56, h * 0.045, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillRect(-w * 0.32, -h * 0.52, w * 0.64, h * 0.19);
-        ctx.fillStyle = light; ctx.fillRect(-w * 0.32, -h * 0.39, w * 0.64, h * 0.035);
-
-        if (enemy.type === 'boss' && enemy.alive) {
-            ctx.fillStyle = '#000'; ctx.fillRect(-w * 0.5, -h * 0.66, w, 8);
-            ctx.fillStyle = '#fff'; ctx.fillRect(-w * 0.48, -h * 0.65, (w * 0.96) * (enemy.hp / enemy.maxHp), 6);
-        }
+        ctx.fillStyle = dk; ctx.beginPath(); ctx.ellipse(0, -h * 0.33, w * 0.56, h * 0.045, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(-w * 0.32, -h * 0.52, w * 0.64, h * 0.19); ctx.fillStyle = lt; ctx.fillRect(-w * 0.32, -h * 0.39, w * 0.64, h * 0.035);
+        if (e.type === 'boss' && e.alive) { ctx.fillStyle = '#000'; ctx.fillRect(-w * 0.5, -h * 0.66, w, 8); ctx.fillStyle = '#fff'; ctx.fillRect(-w * 0.48, -h * 0.65, w * 0.96 * (e.hp / e.maxHp), 6); }
         ctx.restore();
     }
 
-    function drawItem(sx, sy, size, type) {
-        const hover = Math.sin(globalTick * 0.08) * (size * 0.03), s = size * 0.28;
-        ctx.save(); ctx.translate(sx, sy + size * 0.22 + hover);
-        if (type === 3) {
-            ctx.fillStyle = '#fff'; ctx.fillRect(-s, -s, s * 2, s * 2);
-            ctx.fillStyle = '#111'; ctx.fillRect(-s * 0.2, -s * 0.65, s * 0.4, s * 1.3); ctx.fillRect(-s * 0.65, -s * 0.2, s * 1.3, s * 0.4);
-        } else if (type === 4) {
-            ctx.fillStyle = '#222'; ctx.fillRect(-s * 0.8, -s * 0.6, s * 1.6, s * 1.2);
-            ctx.fillStyle = '#fff'; ctx.fillRect(-s * 0.4, -s * 0.3, s * 0.25, s * 0.6); ctx.fillRect(s * 0.15, -s * 0.3, s * 0.25, s * 0.6);
-        } else if (type === 5) {
-            ctx.fillStyle = '#f5f5f5'; ctx.fillRect(-s * 0.9, -s * 0.7, s * 1.8, s * 1.4);
-            ctx.fillStyle = '#000'; ctx.fillRect(-s * 0.6, -s * 0.3, s * 1.2, s * 0.15);
-        } else if (type === 6) {
-            ctx.fillStyle = '#111'; ctx.fillRect(-s * 1.3, -s * 0.3, s * 2.6, s * 0.5);
-            ctx.beginPath(); ctx.arc(0, s * 0.2, s * 0.45, 0, Math.PI * 2); ctx.fill();
-        } else if (type === 2) {
-            ctx.fillStyle = '#fff'; ctx.fillRect(-s * 1.3, -s * 1.6, s * 2.6, s * 1.1);
-            ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(-s * 1.3, -s * 1.6, s * 2.6, s * 1.1);
-            ctx.fillStyle = '#000'; ctx.font = 'bold ' + Math.max(10, Math.floor(s * 0.55)) + 'px Courier New';
-            ctx.textAlign = 'center'; ctx.fillText('ВЫХОД', 0, -s * 0.9);
-        }
+    function drawItem(sx, sy, sz, t) {
+        const s = sz * 0.28;
+        ctx.save(); ctx.translate(sx, sy + sz * 0.22 + Math.sin(tick * 0.08) * sz * 0.03);
+        if (t === 3) { ctx.fillStyle = '#fff'; ctx.fillRect(-s, -s, s * 2, s * 2); ctx.fillStyle = '#111'; ctx.fillRect(-s * 0.2, -s * 0.65, s * 0.4, s * 1.3); ctx.fillRect(-s * 0.65, -s * 0.2, s * 1.3, s * 0.4); }
+        else if (t === 4) { ctx.fillStyle = '#222'; ctx.fillRect(-s * 0.8, -s * 0.6, s * 1.6, s * 1.2); ctx.fillStyle = '#fff'; ctx.fillRect(-s * 0.4, -s * 0.3, s * 0.25, s * 0.6); ctx.fillRect(s * 0.15, -s * 0.3, s * 0.25, s * 0.6); }
+        else if (t === 5) { ctx.fillStyle = '#f5f5f5'; ctx.fillRect(-s * 0.9, -s * 0.7, s * 1.8, s * 1.4); ctx.fillStyle = '#000'; ctx.fillRect(-s * 0.6, -s * 0.3, s * 1.2, s * 0.15); }
+        else if (t === 6) { ctx.fillStyle = '#111'; ctx.fillRect(-s * 1.3, -s * 0.3, s * 2.6, s * 0.5); ctx.beginPath(); ctx.arc(0, s * 0.2, s * 0.45, 0, Math.PI * 2); ctx.fill(); }
+        else if (t === 2) { ctx.fillStyle = '#fff'; ctx.fillRect(-s * 1.3, -s * 1.6, s * 2.6, s * 1.1); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(-s * 1.3, -s * 1.6, s * 2.6, s * 1.1); ctx.fillStyle = '#000'; ctx.font = `bold ${Math.max(10, Math.floor(s * 0.55))}px Courier New`; ctx.textAlign = 'center'; ctx.fillText('ВЫХОД', 0, -s * 0.9); }
         ctx.restore();
-    }
-
-    function drawWeapon() {
-        const bx = Math.cos(player.walkBob) * 15, by = Math.abs(Math.sin(player.walkBob)) * 12;
-        const rec = player.shootTimer > 0 ? Math.sin((player.shootTimer / 14) * Math.PI) * 38 : 0;
-        const rel = player.reloadTimer > 0 ? Math.sin((player.reloadTimer / 24) * Math.PI) * 75 : 0;
-        ctx.save(); ctx.translate(W * 0.66 + bx, H - 8 + by - rec + rel);
-        if (player.shootTimer > 0) ctx.rotate(-0.15);
-        if (player.reloadTimer > 0) ctx.rotate(0.4);
-        if (player.shootTimer > 4) {
-            ctx.fillStyle = '#fff'; ctx.beginPath();
-            for (let i = 0; i < 10; i++) { const r = i % 2 === 0 ? 75 : 24, a = (i * Math.PI) / 5; ctx.lineTo(Math.cos(a) * r - 22, Math.sin(a) * r - 148); }
-            ctx.fill();
-        }
-        ctx.fillStyle = '#181818'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-        if (player.weapon === 'revolver') {
-            ctx.fillRect(-32, -142, 20, 76); ctx.strokeRect(-32, -142, 20, 76);
-            ctx.fillStyle = '#333'; ctx.fillRect(-38, -94, 32, 34); ctx.strokeRect(-38, -94, 32, 34);
-        } else {
-            ctx.fillRect(-30, -158, 16, 98); ctx.strokeRect(-30, -158, 16, 98);
-            ctx.beginPath(); ctx.arc(-22, -82, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        }
-        ctx.fillStyle = '#f5f5f5'; ctx.strokeStyle = '#000'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(-20, -34, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.lineWidth = 3; ctx.beginPath();
-        ctx.moveTo(-32, -48); ctx.lineTo(-28, -28); ctx.moveTo(-20, -52); ctx.lineTo(-20, -28); ctx.moveTo(-8, -48); ctx.lineTo(-12, -28); ctx.stroke();
-        ctx.restore();
-    }
-
-    function getWallShade(style, hx, hy) {
-        const u = (hx + hy) * 8, tx = Math.floor(hx * 8), ty = Math.floor(hy * 8);
-        if (style === 'brick') return (tx + ty) % 2 === 0 ? 185 : 145;
-        if (style === 'stripes') return Math.floor(u * 1.5) % 2 === 0 ? 205 : 135;
-        if (style === 'wood') return Math.floor(u * 2) % 3 === 0 ? 130 : 175;
-        if (style === 'industrial') return Math.floor(u) % 4 === 0 ? 125 : 185;
-        if (style === 'metal') return Math.floor(u * 3) % 2 === 0 ? 195 : 150;
-        return ((tx * 3 + ty) % 5 === 0) ? 160 : 215;
     }
 
     function render() {
         if (gameState !== 'PLAYING') return;
-        const ch = CHAPTERS[currentChapterIdx];
+        const ch = CHAPTERS[chIdx], zBuf = new Array(W);
         ctx.fillStyle = ch.ceilColor; ctx.fillRect(0, 0, W, H / 2);
         ctx.fillStyle = ch.floorColor; ctx.fillRect(0, H / 2, W, H / 2);
-        const zBuf = new Array(W);
 
         for (let x = 0; x < W; x++) {
-            const ra = (player.dir - player.fov / 2) + (x / W) * player.fov, ex = Math.cos(ra), ey = Math.sin(ra);
-            let dist = 0, hit = false, shadeBase = 0;
-            while (!hit && dist < 16) {
-                dist += 0.04;
-                const tx = Math.floor(player.x + ex * dist), ty = Math.floor(player.y + ey * dist);
-                if (!currentMap[ty] || currentMap[ty][tx] === undefined) { hit = true; dist = 16; }
-                else if (currentMap[ty][tx] === 1) { hit = true; shadeBase = getWallShade(ch.wallStyle, player.x + ex * dist, player.y + ey * dist); }
+            const ra = (p.dir - p.fov / 2) + (x / W) * p.fov, ex = Math.cos(ra), ey = Math.sin(ra);
+            let d = 0, hit = false, sb = 0;
+            while (!hit && d < 16) {
+                d += 0.04;
+                const tx = Math.floor(p.x + ex * d), ty = Math.floor(p.y + ey * d);
+                if (!map[ty] || map[ty][tx] === undefined) { hit = true; d = 16; }
+                else if (map[ty][tx] === 1) {
+                    hit = true;
+                    const hx = p.x + ex * d, hy = p.y + ey * d, u = (hx + hy) * 8, ix = Math.floor(hx * 8), iy = Math.floor(hy * 8);
+                    sb = ch.wallStyle === 'brick' ? ((ix + iy) % 2 ? 145 : 185)
+                       : ch.wallStyle === 'stripes' ? (Math.floor(u * 1.5) % 2 ? 135 : 205)
+                       : ch.wallStyle === 'wood' ? (Math.floor(u * 2) % 3 ? 175 : 130)
+                       : ch.wallStyle === 'industrial' ? (Math.floor(u) % 4 ? 185 : 125)
+                       : ch.wallStyle === 'metal' ? (Math.floor(u * 3) % 2 ? 150 : 195)
+                       : ((ix * 3 + iy) % 5 ? 215 : 160);
+                }
             }
-            const cd = dist * Math.cos(ra - player.dir); zBuf[x] = cd;
-            const wh = H / cd, ceil = (H - wh) / 2, sh = Math.max(18, shadeBase - cd * 14);
-            ctx.fillStyle = 'rgb(' + sh + ',' + sh + ',' + sh + ')'; ctx.fillRect(x, ceil, 1, wh);
+            const cd = d * Math.cos(ra - p.dir); zBuf[x] = cd;
+            const wh = H / cd, ceil = (H - wh) / 2, sh = Math.max(18, sb - cd * 14);
+            ctx.fillStyle = `rgb(${sh},${sh},${sh})`; ctx.fillRect(x, ceil, 1, wh);
             ctx.fillStyle = '#000'; ctx.fillRect(x, ceil, 1, 3); ctx.fillRect(x, ceil + wh - 3, 1, 3);
         }
 
-        const sprites = new Array();
-        for (let i = 0; i < enemies.length; i++) if (enemies[i].alive || enemies[i].deathTimer > 0) sprites.push({ type: 'enemy', obj: enemies[i], x: enemies[i].x, y: enemies[i].y });
-        for (let y = 0; y < currentMap.length; y++) for (let x = 0; x < currentMap[y].length; x++) { const c = currentMap[y][x]; if (c >= 2 && c <= 6) sprites.push({ type: 'item', itemType: c, x: x + 0.5, y: y + 0.5 }); }
-        for (let i = 0; i < sprites.length; i++) sprites[i].dist = Math.hypot(sprites[i].x - player.x, sprites[i].y - player.y);
-        sprites.sort(function (a, b) { return b.dist - a.dist; });
+        const sp = new Array();
+        enemies.forEach(e => { if (e.alive || e.deadT > 0) sp.push({ t: 'e', o: e, x: e.x, y: e.y }); });
+        for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) if (map[y][x] >= 2 && map[y][x] <= 6) sp.push({ t: 'i', it: map[y][x], x: x + 0.5, y: y + 0.5 });
+        sp.forEach(s => s.d = Math.hypot(s.x - p.x, s.y - p.y));
+        sp.sort((a, b) => b.d - a.d);
 
-        for (let i = 0; i < sprites.length; i++) {
-            const s = sprites[i], dx = s.x - player.x, dy = s.y - player.y;
-            let ang = Math.atan2(dy, dx) - player.dir;
-            while (ang < -Math.PI) ang += Math.PI * 2; while (ang > Math.PI) ang -= Math.PI * 2;
-            if (Math.abs(ang) < player.fov * 0.75) {
-                const sx = (0.5 + ang / player.fov) * W, sz = H / s.dist, col = Math.floor(sx);
-                if (col >= 0 && col < W && zBuf[col] > s.dist) { if (s.type === 'enemy') drawEnemy(sx, H / 2, sz, s.obj); else drawItem(sx, H / 2, sz, s.itemType); }
+        sp.forEach(s => {
+            let a = Math.atan2(s.y - p.y, s.x - p.x) - p.dir;
+            while (a < -Math.PI) a += Math.PI * 2; while (a > Math.PI) a -= Math.PI * 2;
+            if (Math.abs(a) < p.fov * 0.75) {
+                const sx = (0.5 + a / p.fov) * W, col = Math.floor(sx);
+                if (col >= 0 && col < W && zBuf[col] > s.d) {
+                    if (s.t === 'e') drawEnemy(sx, H / 2, H / s.d, s.o);
+                    else drawItem(sx, H / 2, H / s.d, s.it);
+                }
             }
-        }
+        });
 
-        ctx.fillStyle = '#fff';
-        for (let i = 0; i < particles.length; i++) ctx.fillRect(particles[i].x, particles[i].y, 4, 4);
-
+        ctx.fillStyle = '#fff'; parts.forEach(pt => ctx.fillRect(pt.x, pt.y, 4, 4));
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath();
         ctx.moveTo(W / 2 - 10, H / 2); ctx.lineTo(W / 2 - 4, H / 2); ctx.moveTo(W / 2 + 4, H / 2); ctx.lineTo(W / 2 + 10, H / 2);
         ctx.moveTo(W / 2, H / 2 - 10); ctx.lineTo(W / 2, H / 2 - 4); ctx.moveTo(W / 2, H / 2 + 4); ctx.lineTo(W / 2, H / 2 + 10); ctx.stroke();
 
-        drawWeapon();
+        // Оружие
+        const bx = Math.cos(p.bob) * 15, by = Math.abs(Math.sin(p.bob)) * 12;
+        const rec = p.shootT > 0 ? Math.sin((p.shootT / 14) * Math.PI) * 38 : 0;
+        const rel = p.reloadT > 0 ? Math.sin((p.reloadT / 24) * Math.PI) * 75 : 0;
+        ctx.save(); ctx.translate(W * 0.66 + bx, H - 8 + by - rec + rel);
+        if (p.shootT > 0) ctx.rotate(-0.15); if (p.reloadT > 0) ctx.rotate(0.4);
+        if (p.shootT > 4) { ctx.fillStyle = '#fff'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 24 : 75, a = (i * Math.PI) / 5; ctx.lineTo(Math.cos(a) * r - 22, Math.sin(a) * r - 148); } ctx.fill(); }
+        ctx.fillStyle = '#181818'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        if (p.wpn === 'revolver') { ctx.fillRect(-32, -142, 20, 76); ctx.strokeRect(-32, -142, 20, 76); ctx.fillStyle = '#333'; ctx.fillRect(-38, -94, 32, 34); ctx.strokeRect(-38, -94, 32, 34); }
+        else { ctx.fillRect(-30, -158, 16, 98); ctx.strokeRect(-30, -158, 16, 98); ctx.beginPath(); ctx.arc(-22, -82, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        ctx.fillStyle = '#f5f5f5'; ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(-20, -34, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-32, -48); ctx.lineTo(-28, -28); ctx.moveTo(-20, -52); ctx.lineTo(-20, -28); ctx.moveTo(-8, -48); ctx.lineTo(-12, -28); ctx.stroke();
+        ctx.restore();
 
-        if (ch.theme === 'alley' || ch.theme === 'docks') {
-            ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1;
-            for (let i = 0; i < 20; i++) { const rx = Math.random() * W, ry = Math.random() * H; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 16); ctx.stroke(); }
-        }
-        if (statusTimer > 0) {
-            ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(W / 2 - 200, 48, 400, 28);
-            ctx.strokeStyle = '#fff'; ctx.strokeRect(W / 2 - 200, 48, 400, 28);
-            ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Courier New"'; ctx.textAlign = 'center';
-            ctx.fillText(statusMessage, W / 2, 66); ctx.textAlign = 'left';
-        }
-        if (damageFlash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (damageFlash * 0.05) + ')'; ctx.fillRect(0, 0, W, H); }
+        if (ch.theme === 'alley' || ch.theme === 'docks') { ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1; for (let i = 0; i < 20; i++) { const rx = Math.random() * W, ry = Math.random() * H; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 16); ctx.stroke(); } }
+        if (toastTime > 0) { ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(W / 2 - 200, 48, 400, 28); ctx.strokeStyle = '#fff'; ctx.strokeRect(W / 2 - 200, 48, 400, 28); ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Courier New"'; ctx.textAlign = 'center'; ctx.fillText(toastMsg, W / 2, 66); ctx.textAlign = 'left'; }
+        if (dmgFlash > 0) { ctx.fillStyle = `rgba(255,255,255,${dmgFlash * 0.05})`; ctx.fillRect(0, 0, W, H); }
     }
 
-    function loop() { update(); render(); requestAnimationFrame(loop); }
-    updateMenuUI();
-    loop();
+    const loop = () => { update(); render(); requestAnimationFrame(loop); };
+    updateMenu(); loop();
 });
