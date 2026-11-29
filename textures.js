@@ -1,5 +1,4 @@
 window.GameArt = (function () {
-    // Генератор текстур 64x64 в стиле 1930-х (тушь, штриховка, зерно)
     function makeTex(style) {
         const c = document.createElement('canvas');
         c.width = 64; c.height = 64;
@@ -32,14 +31,18 @@ window.GameArt = (function () {
             g.fillStyle = '#606060'; g.fillRect(0, 0, 64, 64);
             g.strokeStyle = '#181818'; g.lineWidth = 2; g.strokeRect(1, 1, 62, 62);
             g.fillStyle = '#111';
-            [6, 58].forEach(x => [6, 58].forEach(y => g.fillRect(x - 2, y - 2, 4, 4)));
+            const pts = new Array(12, 52);
+            for (let i = 0; i < pts.length; i++) {
+                for (let j = 0; j < pts.length; j++) {
+                    g.fillRect(pts[i] - 2, pts[j] - 2, 4, 4);
+                }
+            }
         } else {
             g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, 64, 64);
             g.strokeStyle = '#555'; g.lineWidth = 2;
             g.beginPath(); g.moveTo(0, 10); g.lineTo(30, 40); g.lineTo(64, 55); g.stroke();
             g.strokeStyle = '#111'; g.strokeRect(0, 0, 64, 64);
         }
-        // Зерно плёнки на текстурах
         for (let i = 0; i < 90; i++) {
             g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.2)';
             g.fillRect(Math.random() * 64, Math.random() * 64, 1, 1);
@@ -53,7 +56,6 @@ window.GameArt = (function () {
         return TEX_CACHE[style];
     }
 
-    // Отрисовка врагов-карт (Валеты, Короли, Чёрный Туз) в стиле Rubber Hose 1930-х
     function drawCardEnemy(ctx, sx, sy, sz, e) {
         const dead = !e.alive && e.deadT > 0, dp = dead ? (25 - e.deadT) / 25 : 0;
         const b = dead ? -dp * sz * 0.6 : Math.sin(e.bob) * sz * 0.05;
@@ -68,7 +70,7 @@ window.GameArt = (function () {
         const ink = e.flash ? '#fff' : '#111';
         const paper = e.flash ? '#111' : '#f4f4f4';
 
-        // Тонкие пружинящие ноги (Rubber Hose) и ботинки
+        // Тонкие ноги-шланги (Rubber Hose) и ботинки
         ctx.strokeStyle = ink; ctx.lineWidth = Math.max(3, cw * 0.09); ctx.beginPath();
         ctx.moveTo(-cw * 0.22, ch * 0.42); ctx.quadraticCurveTo(-cw * 0.3 + leg, ch * 0.58, -cw * 0.25, ch * 0.72);
         ctx.moveTo(cw * 0.22, ch * 0.42); ctx.quadraticCurveTo(cw * 0.3 - leg, ch * 0.58, cw * 0.25, ch * 0.72);
@@ -80,24 +82,23 @@ window.GameArt = (function () {
         ctx.ellipse(cw * 0.28, ch * 0.73, cw * 0.16, ch * 0.05, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Тело — игральная карта с закруглёнными углами
+        // Тело — игральная карта
         ctx.fillStyle = paper; ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2, cw * 0.05);
-        ctx.beginPath();
-        ctx.roundRect(-cw / 2, -ch * 0.38, cw, ch * 0.82, cw * 0.1);
-        ctx.fill(); ctx.stroke();
+        ctx.fillRect(-cw / 2, -ch * 0.38, cw, ch * 0.82);
+        ctx.strokeRect(-cw / 2, -ch * 0.38, cw, ch * 0.82);
 
         // Внутренняя рамка карты
         ctx.lineWidth = 1.5;
         ctx.strokeRect(-cw * 0.42, -ch * 0.31, cw * 0.84, ch * 0.68);
 
-        // Символ масти в углах карты (Пики/Трефы/Туз)
+        // Масть и ранг карты (J♠, K♣, A♠)
         const rank = e.type === 'boss' ? 'A♠' : (e.type === 'enforcer' ? 'K♣' : 'J♠');
         ctx.fillStyle = ink;
         ctx.font = `bold ${Math.max(10, Math.floor(cw * 0.22))}px Courier New`;
         ctx.textAlign = 'left';
         ctx.fillText(rank, -cw * 0.4, -ch * 0.16);
 
-        // Злая мультяшная рожица прямо на карте (Pie-eyes 1930-х)
+        // Глаза "пирожком" 1930-х
         ctx.beginPath();
         ctx.arc(-cw * 0.13, -ch * 0.04, cw * 0.09, 0.3, Math.PI * 1.7); ctx.lineTo(-cw * 0.13, -ch * 0.04); ctx.fill();
         ctx.beginPath();
@@ -111,12 +112,12 @@ window.GameArt = (function () {
         ctx.arc(0, ch * 0.08, cw * 0.18, 0.15, Math.PI - 0.15);
         ctx.stroke();
 
-        // Большая пика/туз по центру груди карты
+        // Большая пика/трефа по центру карты
         ctx.font = `bold ${Math.max(14, Math.floor(cw * 0.42))}px Courier New`;
         ctx.textAlign = 'center';
         ctx.fillText(e.type === 'boss' ? '♠' : '♣', 0, ch * 0.32);
 
-        // Шляпа Федора сверху на углу карты
+        // Шляпа Федора сверху
         ctx.fillStyle = ink;
         ctx.beginPath(); ctx.ellipse(0, -ch * 0.4, cw * 0.58, ch * 0.05, -0.08, 0, Math.PI * 2); ctx.fill();
         ctx.fillRect(-cw * 0.34, -ch * 0.58, cw * 0.68, ch * 0.18);
@@ -130,7 +131,6 @@ window.GameArt = (function () {
         ctx.beginPath(); ctx.arc(cw * 0.62, ch * 0.22, cw * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#000'; ctx.fillRect(cw * 0.56, ch * 0.16, cw * 0.28, ch * 0.06);
 
-        // Полоска HP над Боссом «Чёрным Тузом»
         if (e.type === 'boss' && e.alive) {
             ctx.fillStyle = '#000'; ctx.fillRect(-cw * 0.55, -ch * 0.72, cw * 1.1, 8);
             ctx.fillStyle = '#fff'; ctx.fillRect(-cw * 0.52, -ch * 0.71, cw * 1.04 * (e.hp / e.maxHp), 6);
