@@ -267,145 +267,154 @@ window.GameArt = (function () {
     }
 
     // =========================================================================
-    // КРУПНАЯ 3D-ПЕРСПЕКТИВА РУК И ОРУЖИЯ В СТИЛЕ MOUSE: P.I. FOR HIRE
+    // СТИЛЬ MOUSE: P.I. FOR HIRE — РУКИ И ОРУЖИЕ В 3D-ПЕРСПЕКТИВЕ ОТ ПЕРВОГО ЛИЦА
     // =========================================================================
     let animFrame = 0;
     let lastShootT = 0;
     const shells = new Array();
     const smokePuffs = new Array();
 
-    function setInk(ctx, width) {
+    function ink(ctx, w) {
         ctx.strokeStyle = '#050505';
-        ctx.lineWidth = width || 5.5;
+        ctx.lineWidth = w || 5;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
     }
 
-    // Гуттаперчевая рука-шланг
-    function drawRubberHoseArm(ctx, x1, y1, cx, cy, x2, y2, thickness, color) {
-        setInk(ctx, thickness + 12);
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.quadraticCurveTo(cx, cy, x2, y2);
-        ctx.stroke();
+    // Пухлая рукав-труба в стиле 1930-х с тенью снизу и бликом сверху
+    function drawSleeve(ctx, x1, y1, cx, cy, x2, y2, r) {
+        ink(ctx, r * 2 + 10);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke();
 
-        ctx.strokeStyle = color || '#4a4a4a';
-        ctx.lineWidth = thickness;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.quadraticCurveTo(cx, cy, x2, y2);
-        ctx.stroke();
+        ctx.strokeStyle = '#626262';
+        ctx.lineWidth = r * 2;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke();
 
-        // Светлый блик сверху
-        ctx.strokeStyle = '#888888';
-        ctx.lineWidth = thickness * 0.26;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1 - thickness * 0.22);
-        ctx.quadraticCurveTo(cx, cy - thickness * 0.22, x2, y2 - thickness * 0.22);
-        ctx.stroke();
+        ctx.strokeStyle = '#9a9a9a';
+        ctx.lineWidth = r * 0.55;
+        ctx.beginPath(); ctx.moveTo(x1, y1 - r * 0.45); ctx.quadraticCurveTo(cx, cy - r * 0.45, x2, y2 - r * 0.45); ctx.stroke();
     }
 
-    // Пухлая перчатка в стиле MOUSE (с толстым валиком-манжетой и 3 полосками)
-    function drawMouseGlove(ctx, x, y, scale, rot, flipX) {
+    // Настоящая мультяшная 4-палая перчатка как в MOUSE: P.I. For Hire
+    function drawCartoonHand(ctx, x, y, scale, rot, mode) {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(rot || 0);
-        ctx.scale((flipX ? -1 : 1) * (scale || 1), scale || 1);
+        ctx.scale(scale || 1, scale || 1);
 
-        setInk(ctx, 5.5);
+        ink(ctx, 5);
 
-        // Валик манжеты
-        ctx.fillStyle = '#e2e2e2';
-        ctx.beginPath();
-        ctx.ellipse(-36, 4, 16, 32, 0.15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        // Двойной пухлый валик манжеты
+        ctx.fillStyle = '#dcdcdc';
+        ctx.beginPath(); ctx.ellipse(-38, 0, 14, 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f4f4f4';
+        ctx.beginPath(); ctx.ellipse(-25, 0, 14, 32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-        ctx.fillStyle = '#f5f5f5';
-        ctx.beginPath();
-        ctx.ellipse(-22, 2, 16, 34, 0.15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Ладонь-подушка
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.ellipse(10, 0, 44, 36, -0.06, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Согнутые пальцы
-        const grip = [
-            { fx: 42, fy: -18, rx: 17, ry: 11, r: -0.2 },
-            { fx: 46, fy: -1,  rx: 18, ry: 11, r: -0.05 },
-            { fx: 43, fy: 15,  rx: 17, ry: 10, r: 0.12 },
-            { fx: 32, fy: 28,  rx: 15, ry: 9,  r: 0.3 }
-        ];
-        for (let i = 0; i < grip.length; i++) {
-            const f = grip[i];
-            ctx.fillStyle = '#f2f2f2';
+        if (mode === 'support') {
+            // Левая рука, поддерживающая пушку снизу-слева (как на скриншоте MOUSE)
+            ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.ellipse(f.fx, f.fy, f.rx, f.ry, f.r, 0, Math.PI * 2);
+            ctx.moveTo(-20, -24);
+            ctx.quadraticCurveTo(18, -32, 42, -16);
+            ctx.quadraticCurveTo(56, -4, 48, 12);
+            ctx.quadraticCurveTo(44, 28, 22, 32);
+            ctx.quadraticCurveTo(-8, 34, -20, 22);
+            ctx.closePath();
             ctx.fill();
             ctx.stroke();
+
+            // Складки между согнутыми пальцами снизу
+            ink(ctx, 4);
+            ctx.beginPath();
+            ctx.moveTo(16, 4);  ctx.quadraticCurveTo(32, 4, 46, 0);
+            ctx.moveTo(14, 16); ctx.quadraticCurveTo(30, 16, 42, 13);
+            ctx.moveTo(10, 26); ctx.quadraticCurveTo(22, 26, 32, 24);
+            ctx.stroke();
+
+            // Большой палец сверху, прижимающий ствол (точно как на 3-м фото MOUSE)
+            ink(ctx, 5);
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(-6, -18);
+            ctx.quadraticCurveTo(4, -52, 24, -48);
+            ctx.quadraticCurveTo(38, -42, 26, -16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Три чёрные стрелки на тыльной стороне
+            ink(ctx, 3.8);
+            ctx.beginPath();
+            ctx.moveTo(-12, -8); ctx.lineTo(8, -11);
+            ctx.moveTo(-12, 3);  ctx.lineTo(10, 3);
+            ctx.moveTo(-10, 14); ctx.lineTo(8, 16);
+            ctx.stroke();
+        } else {
+            // Кулак / хват рукояти
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(-18, -26);
+            ctx.quadraticCurveTo(26, -34, 48, -16);
+            ctx.quadraticCurveTo(58, 0, 48, 18);
+            ctx.quadraticCurveTo(30, 34, -18, 26);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Линии костяшек
+            ink(ctx, 4);
+            ctx.beginPath();
+            ctx.moveTo(22, -14); ctx.lineTo(46, -12);
+            ctx.moveTo(24, 0);   ctx.lineTo(50, 0);
+            ctx.moveTo(22, 14);  ctx.lineTo(46, 12);
+            ctx.stroke();
+
+            // Большой палец поверх кулака
+            ink(ctx, 5);
+            ctx.fillStyle = '#f7f7f7';
+            ctx.beginPath();
+            ctx.ellipse(12, -22, 20, 11, -0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Три полоски
+            ink(ctx, 3.8);
+            ctx.beginPath();
+            ctx.moveTo(-10, -11); ctx.lineTo(10, -13);
+            ctx.moveTo(-10, 0);   ctx.lineTo(12, 0);
+            ctx.moveTo(-10, 11);  ctx.lineTo(10, 13);
+            ctx.stroke();
         }
-
-        // Большой палец сверху
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.ellipse(12, -30, 22, 13, -0.38, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Три чёрные полоски
-        setInk(ctx, 4.2);
-        ctx.beginPath();
-        ctx.moveTo(-12, -13); ctx.lineTo(12, -16);
-        ctx.moveTo(-12, 0);   ctx.lineTo(14, 0);
-        ctx.moveTo(-11, 13);  ctx.lineTo(12, 15);
-        ctx.stroke();
 
         ctx.restore();
     }
 
-    function updateWeaponFX(ctx) {
+    function updateFX(ctx) {
         for (let i = shells.length - 1; i >= 0; i--) {
             const s = shells[i];
-            s.x += s.vx;
-            s.y += s.vy;
-            s.vy += 0.95;
-            s.rot += s.vrot;
-            s.life--;
+            s.x += s.vx; s.y += s.vy; s.vy += 0.95; s.rot += s.vrot; s.life--;
             if (s.life <= 0) { shells.splice(i, 1); continue; }
-
             ctx.save();
             ctx.translate(s.x, s.y);
             ctx.rotate(s.rot);
-            setInk(ctx, 4.5);
-            ctx.fillStyle = '#f2f2f2';
-            ctx.fillRect(-12, -6, 24, 12);
-            ctx.strokeRect(-12, -6, 24, 12);
-            ctx.fillStyle = '#555';
-            ctx.fillRect(6, -6, 6, 12);
+            ink(ctx, 4);
+            ctx.fillStyle = '#f5f5f5';
+            ctx.fillRect(-11, -5, 22, 10);
+            ctx.strokeRect(-11, -5, 22, 10);
+            ctx.fillStyle = '#444';
+            ctx.fillRect(5, -5, 6, 10);
             ctx.restore();
         }
 
         for (let i = smokePuffs.length - 1; i >= 0; i--) {
             const m = smokePuffs[i];
-            m.x += m.vx;
-            m.y += m.vy;
-            m.r += 0.85;
-            m.life--;
+            m.x += m.vx; m.y += m.vy; m.r += 0.8; m.life--;
             if (m.life <= 0) { smokePuffs.splice(i, 1); continue; }
-
             ctx.save();
             ctx.globalAlpha = Math.min(0.85, m.life / 18);
-            setInk(ctx, 4);
+            ink(ctx, 3.5);
             ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+            ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.restore();
         }
     }
@@ -413,72 +422,48 @@ window.GameArt = (function () {
     function drawKickBoot(ctx, W, H, kickT) {
         if (!kickT || kickT <= 0) return;
         const prog = Math.sin((kickT / 18) * Math.PI);
-        const popScale = 0.9 + prog * 0.45;
-
+        const sc = 0.95 + prog * 0.45;
         ctx.save();
-        ctx.translate(W * 0.45 - prog * 35, H + 140 - prog * 255);
-        ctx.rotate(-0.18 + prog * 0.28);
-        ctx.scale(popScale, popScale);
+        ctx.translate(W * 0.45 - prog * 30, H + 120 - prog * 250);
+        ctx.rotate(-0.15 + prog * 0.25);
+        ctx.scale(sc, sc);
 
-        drawRubberHoseArm(ctx, 30, 210, 18, 80, 5, -30, 58, '#383838');
-        setInk(ctx, 6.5);
-
+        drawSleeve(ctx, 20, 200, 12, 80, 5, -25, 28);
+        ink(ctx, 6);
         ctx.fillStyle = '#181818';
-        ctx.beginPath();
-        ctx.ellipse(5, -78, 68, 96, 0.08, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.strokeStyle = '#f5f5f5';
-        ctx.lineWidth = 5.5;
-        ctx.beginPath();
-        ctx.ellipse(5, -78, 55, 82, 0.08, 0, Math.PI * 2);
-        ctx.stroke();
-
+        ctx.beginPath(); ctx.ellipse(5, -75, 65, 92, 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#f5f5f5'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.ellipse(5, -75, 52, 78, 0.08, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.ellipse(-14, -115, 16, 30, -0.22, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (kickT > 6 && kickT < 15) {
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 5;
-            ctx.beginPath();
-            ctx.arc(5, -95, 110, Math.PI * 1.12, Math.PI * 1.88);
-            ctx.stroke();
-        }
+        ctx.beginPath(); ctx.ellipse(-12, -110, 15, 28, -0.2, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
 
     function drawPunchFist(ctx, W, H, punchT) {
         if (!punchT || punchT <= 0) return;
         const prog = Math.sin((punchT / 16) * Math.PI);
-        const fistScale = 1.15 + prog * 0.8;
-
+        const sc = 1.2 + prog * 0.85;
         ctx.save();
-        ctx.translate(W * 0.34 + prog * 155, H + 75 - prog * 235);
-        ctx.rotate(0.5 - prog * 0.45);
+        ctx.translate(W * 0.35 + prog * 145, H + 55 - prog * 230);
+        ctx.rotate(0.45 - prog * 0.4);
 
-        drawRubberHoseArm(ctx, -190, 200, -115, 55, -18, -28, 54, '#666666');
-        drawMouseGlove(ctx, -6, -48, fistScale, -1.25, false);
+        drawSleeve(ctx, -180, 190, -105, 50, -15, -25, 26);
+        drawCartoonHand(ctx, 0, -45, sc, -1.2, 'fist');
 
         if (punchT > 6 && punchT < 13) {
             ctx.save();
-            ctx.translate(-12, -98);
-            ctx.rotate(punchT * 0.2);
+            ctx.translate(-10, -95);
             ctx.fillStyle = '#ffffff';
-            setInk(ctx, 5.5);
+            ink(ctx, 5);
             ctx.beginPath();
             for (let i = 0; i < 12; i++) {
-                const r = i % 2 === 0 ? 96 : 36;
+                const r = i % 2 === 0 ? 90 : 34;
                 const a = (i * Math.PI) / 6;
                 const px = Math.cos(a) * r;
                 const py = Math.sin(a) * r;
                 if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             }
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
+            ctx.closePath(); ctx.fill(); ctx.stroke();
             ctx.restore();
         }
         ctx.restore();
@@ -487,316 +472,300 @@ window.GameArt = (function () {
     function drawHeroHands(ctx, W, H, p) {
         animFrame++;
 
-        // Спавн гильз вправо от оружия (как на 1-м скриншоте MOUSE)
         if (p.shootT > lastShootT && p.wpn !== 'bat') {
             shells.push({
-                x: W * 0.78,
-                y: H * 0.56,
-                vx: 6 + Math.random() * 4,
-                vy: -10 - Math.random() * 4,
-                rot: Math.random() * 6,
-                vrot: 0.25 + Math.random() * 0.2,
-                life: 32
+                x: W * 0.78, y: H * 0.58,
+                vx: 6 + Math.random() * 4, vy: -10 - Math.random() * 4,
+                rot: Math.random() * 6, vrot: 0.25 + Math.random() * 0.2, life: 30
             });
             for (let k = 0; k < 2; k++) {
                 smokePuffs.push({
-                    x: W * 0.62 + (Math.random() - 0.5) * 18,
-                    y: H * 0.46,
-                    vx: (Math.random() - 0.5) * 1.8,
-                    vy: -2.2 - Math.random() * 1.5,
-                    r: 12 + Math.random() * 8,
-                    life: 24
+                    x: W * 0.58 + (Math.random() - 0.5) * 16, y: H * 0.48,
+                    vx: (Math.random() - 0.5) * 1.5, vy: -2 - Math.random() * 1.5,
+                    r: 12 + Math.random() * 8, life: 22
                 });
             }
         }
         lastShootT = p.shootT;
 
-        updateWeaponFX(ctx);
+        updateFX(ctx);
         drawKickBoot(ctx, W, H, p.kickT);
         drawPunchFist(ctx, W, H, p.punchT);
 
         if (p.punchT > 3) return;
 
-        // Эффект покадровой анимации 1930-х
+        // Покадровое «дыхание» киноплёнки 1930-х
         const steppedBob = Math.floor(p.bob * 2.5) / 2.5;
-        const idleBreath = Math.sin(Math.floor(animFrame / 4) * 0.45) * 3.5;
-        const bx = Math.cos(steppedBob) * 14;
-        const by = Math.abs(Math.sin(steppedBob)) * 10 + idleBreath;
+        const idle = Math.sin(Math.floor(animFrame / 4) * 0.45) * 3;
+        const bx = Math.cos(steppedBob) * 13;
+        const by = Math.abs(Math.sin(steppedBob)) * 9 + idle;
 
-        const shotPhase = p.shootT > 0 ? Math.sin((p.shootT / 14) * Math.PI) : 0;
-        const recY = shotPhase * 34;
-        const squashX = 1 + shotPhase * 0.14;
-        const squashY = 1 - shotPhase * 0.12;
-        const relPhase = p.reloadT > 0 ? Math.sin((p.reloadT / 24) * Math.PI) : 0;
+        const shot = p.shootT > 0 ? Math.sin((p.shootT / 14) * Math.PI) : 0;
+        const rel = p.reloadT > 0 ? Math.sin((p.reloadT / 24) * Math.PI) : 0;
 
         // === 1. БЕЙСБОЛЬНАЯ БИТА ===
         if (p.wpn === 'bat') {
             const swing = p.shootT > 0 ? Math.sin((p.shootT / 18) * Math.PI) : 0;
             ctx.save();
-            ctx.translate(W * 0.74 + bx - swing * 220, H - 10 + by - swing * 45);
-            ctx.rotate(-0.32 - swing * 1.45);
+            ctx.translate(W * 0.72 + bx - swing * 210, H - 20 + by - swing * 45);
+            ctx.rotate(-0.3 - swing * 1.4);
             ctx.scale(1.1 + swing * 0.12, 1.1 - swing * 0.08);
 
             if (swing > 0.35) {
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 8;
-                ctx.beginPath();
-                ctx.arc(-40, -180, 165, -0.35, 0.9);
-                ctx.stroke();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7;
+                ctx.beginPath(); ctx.arc(-40, -180, 160, -0.35, 0.9); ctx.stroke();
             }
 
-            drawRubberHoseArm(ctx, 160, 95, 75, 45, 0, -25, 48, '#666666');
-            setInk(ctx, 6.5);
-
-            ctx.fillStyle = '#d4d4d4';
+            drawSleeve(ctx, 150, 95, 70, 40, 0, -25, 24);
+            ink(ctx, 6);
+            ctx.fillStyle = '#d8d8d8';
             ctx.beginPath();
             ctx.moveTo(-16, -15);
-            ctx.quadraticCurveTo(-24 - swing * 25, -140, -36, -268);
-            ctx.quadraticCurveTo(0, -300, 36, -268);
+            ctx.quadraticCurveTo(-24 - swing * 25, -140, -35, -265);
+            ctx.quadraticCurveTo(0, -295, 35, -265);
             ctx.quadraticCurveTo(24 - swing * 25, -140, 16, -15);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
+            ctx.closePath(); ctx.fill(); ctx.stroke();
 
             ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.ellipse(-10, -165, 9, 88, -0.05, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.ellipse(-10, -165, 9, 85, -0.05, 0, Math.PI * 2); ctx.fill();
 
             ctx.fillStyle = '#181818';
-            ctx.fillRect(-16, -78, 32, 62);
-            ctx.strokeRect(-16, -78, 32, 62);
-            ctx.fillRect(-29, -218, 58, 12);
+            ctx.fillRect(-16, -78, 32, 62); ctx.strokeRect(-16, -78, 32, 62);
+            ctx.fillRect(-28, -215, 56, 12);
 
-            drawMouseGlove(ctx, -4, -56, 1.0, -0.2, false);
-            drawMouseGlove(ctx, 4, -22, 1.05, -0.15, false);
-
+            drawCartoonHand(ctx, -4, -56, 0.95, -0.2, 'fist');
+            drawCartoonHand(ctx, 4, -22, 1.0, -0.15, 'fist');
             ctx.restore();
             return;
         }
 
-        // === ОГНЕСТРЕЛ В ПРАВОЙ НИЖНЕЙ ЧЕТВЕРТИ КАК НА СКРИНШОТЕ MOUSE ===
+        // === ОГНЕСТРЕЛ В ПЕРСПЕКТИВЕ ОТ ПЕРВОГО ЛИЦА (КАК В MOUSE: P.I. FOR HIRE) ===
         ctx.save();
-        // Сдвигаем базу вправо и вверх, чтобы оружие было крупным, светлым и не закрывалось кнопками
-        ctx.translate(W * 0.78 + bx, H - 15 + by + recY);
-        ctx.rotate(-shotPhase * 0.18 + relPhase * 0.32);
-        ctx.scale(squashX * 1.18, squashY * 1.18);
+        // Позиция в правом нижнем углу, над мобильными кнопками
+        ctx.translate(W * 0.76 + bx, H - 35 + by + shot * 32);
+        ctx.rotate(-shot * 0.16 + rel * 0.28);
+        ctx.scale(1 + shot * 0.14, 1 - shot * 0.12);
 
-        // Вспышка выстрела прямо перед дулом (как на 1-м скриншоте)
+        // Вспышка выстрела (звезда с чёрным контуром у дула)
         if (p.shootT > 3) {
             ctx.save();
-            ctx.translate(-135, -195);
+            ctx.translate(-145, -185);
             ctx.rotate(p.shootT * 0.25);
             ctx.fillStyle = '#ffffff';
-            setInk(ctx, 5.5);
+            ink(ctx, 5.5);
             ctx.beginPath();
             const spikes = 6;
             for (let i = 0; i < spikes * 2; i++) {
-                const r = i % 2 === 0 ? (i % 4 === 0 ? 95 : 74) : 28;
+                const r = i % 2 === 0 ? (i % 4 === 0 ? 92 : 70) : 26;
                 const a = (i * Math.PI) / spikes;
                 const sx = Math.cos(a) * r;
                 const sy = Math.sin(a) * r;
-                if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(px_x = sx, sy);
+                if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
             }
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
+            ctx.closePath(); ctx.fill(); ctx.stroke();
             ctx.restore();
         }
 
-        // === 2. РЕВОЛЬВЕР В 3D-ПЕРСПЕКТИВЕ ОТ ПЕРВОГО ЛИЦА ===
+        // === 2. РЕВОЛЬВЕР (ПЕРСПЕКТИВА ВГЛУБЬ ЭКРАНА) ===
         if (p.wpn === 'revolver') {
             ctx.save();
-            ctx.translate(-45, -100);
-            ctx.rotate(-relPhase * 0.65);
-            ctx.translate(45, 100);
+            ctx.translate(-55, -105);
+            ctx.rotate(-rel * 0.6);
+            ctx.translate(55, 105);
 
-            setInk(ctx, 6);
+            ink(ctx, 5.5);
 
-            // Передняя часть ствола (уходит в перспективу к центру экрана)
-            ctx.fillStyle = '#9a9a9a';
+            // Уходящий вдаль ствол (трапеция с перспективным сужением к дулу)
+            ctx.fillStyle = '#9c9c9c';
             ctx.beginPath();
-            ctx.moveTo(-138, -182);
-            ctx.lineTo(-96, -206);
-            ctx.lineTo(-32, -135);
-            ctx.lineTo(-84, -105);
+            ctx.moveTo(-148, -176); // Верх дула (дальше)
+            ctx.lineTo(-52, -138);  // Верх у барабана (ближе)
+            ctx.lineTo(-78, -94);   // Низ у барабана (ближе)
+            ctx.lineTo(-158, -154); // Низ дула (дальше)
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            // Яркий верхний блик на стволе
-            ctx.fillStyle = '#e6e6e6';
+            // Светлая верхняя грань ствола (блик)
+            ctx.fillStyle = '#e8e8e8';
             ctx.beginPath();
-            ctx.moveTo(-128, -184);
-            ctx.lineTo(-106, -197);
-            ctx.lineTo(-48, -135);
-            ctx.lineTo(-70, -122);
+            ctx.moveTo(-145, -174);
+            ctx.lineTo(-56, -137);
+            ctx.lineTo(-64, -124);
+            ctx.lineTo(-150, -166);
             ctx.closePath();
             ctx.fill();
 
-            // Расширенный дульный срез (как на 1-м скриншоте MOUSE)
-            ctx.fillStyle = '#686868';
+            // Дульный срез (овал, смотрящий вперёд-влево)
+            ctx.fillStyle = '#707070';
             ctx.beginPath();
-            ctx.ellipse(-122, -196, 26, 18, -0.52, 0, Math.PI * 2);
+            ctx.ellipse(-153, -165, 13, 18, -0.35, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#181818';
+            ctx.fillStyle = '#141414';
             ctx.beginPath();
-            ctx.ellipse(-126, -199, 13, 9, -0.52, 0, Math.PI * 2);
+            ctx.ellipse(-155, -166, 6, 9, -0.35, 0, Math.PI * 2);
             ctx.fill();
 
-            // Высокая мушка на носу ствола
+            // Мушка на конце ствола
             ctx.fillStyle = '#383838';
             ctx.beginPath();
-            ctx.moveTo(-124, -206);
-            ctx.lineTo(-130, -232);
-            ctx.lineTo(-108, -218);
-            ctx.lineTo(-106, -202);
+            ctx.moveTo(-146, -176);
+            ctx.lineTo(-142, -196);
+            ctx.lineTo(-128, -184);
+            ctx.lineTo(-132, -170);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            // Массивный круглый барабан в 3D-ракурсе (ближе к игроку)
-            ctx.fillStyle = '#787878';
+            // Крупный цилиндр-барабан (ближе к игроку, виден сзади-сбоку)
+            ctx.fillStyle = '#7c7c7c';
             ctx.beginPath();
-            ctx.ellipse(-45, -108, 54, 62, -0.45, 0, Math.PI * 2);
+            ctx.ellipse(-56, -104, 48, 56, -0.35, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
 
-            // Ободок и выемки барабана
-            ctx.fillStyle = '#b8b8b8';
+            // Задний торец барабана с каморами (как на 1-м скриншоте MOUSE!)
+            ctx.fillStyle = '#b4b4b4';
             ctx.beginPath();
-            ctx.ellipse(-52, -116, 38, 44, -0.45, 0, Math.PI * 2);
+            ctx.ellipse(-42, -96, 40, 48, -0.35, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#242424';
-            ctx.beginPath();
-            ctx.ellipse(-66, -134, 18, 8, -0.45, 0, Math.PI * 2);
-            ctx.ellipse(-38, -102, 18, 8, -0.45, 0, Math.PI * 2);
-            ctx.fill();
+            // Отверстия под патроны на торце барабана
+            ctx.fillStyle = '#222222';
+            const holes = [
+                { hx: -42, hy: -124 },
+                { hx: -64, hy: -108 },
+                { hx: -20, hy: -106 },
+                { hx: -58, hy: -80 },
+                { hx: -24, hy: -78 }
+            ];
+            for (let i = 0; i < holes.length; i++) {
+                ctx.beginPath();
+                ctx.arc(holes[i].hx, holes[i].hy, 7.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
 
-            // Задняя часть рамки и курок с прицелом (крупно перед глазом)
-            ctx.fillStyle = '#888888';
+            // Задняя часть рамки и прицел ближе к камере
+            ctx.fillStyle = '#8e8e8e';
             ctx.beginPath();
-            ctx.moveTo(-48, -145);
-            ctx.lineTo(-8, -168);
-            ctx.lineTo(38, -104);
-            ctx.lineTo(-12, -74);
+            ctx.moveTo(-48, -142);
+            ctx.lineTo(14, -158);
+            ctx.lineTo(44, -88);
+            ctx.lineTo(-16, -68);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            // Целик (ушки прицела сверху)
-            ctx.fillStyle = '#555555';
+            // Прицел с ушками сверху (как в MOUSE)
+            ctx.fillStyle = '#5c5c5c';
             ctx.beginPath();
-            ctx.roundRect(-24, -182, 16, 26, 6);
-            ctx.roundRect(-2, -172, 16, 26, 6);
+            ctx.roundRect(-24, -172, 14, 24, 5);
+            ctx.roundRect(-2, -166, 14, 24, 5);
             ctx.fill();
             ctx.stroke();
 
             ctx.restore();
 
         } else {
-            // === 3. АВТОМАТ / ПУШКА В 3D-ПЕРСПЕКТИВЕ КАК НА 1-М СКРИНШОТЕ ===
-            setInk(ctx, 6);
+            // === 3. АВТОМАТ / ПУШКА В ПЕРСПЕКТИВЕ КАК В MOUSE ===
+            ink(ctx, 5.5);
 
             // Изогнутый рожок слева
             ctx.save();
-            ctx.translate(-relPhase * 22, relPhase * 55);
+            ctx.translate(-rel * 20, rel * 50);
             ctx.fillStyle = '#333333';
             ctx.beginPath();
-            ctx.moveTo(-88, -118);
-            ctx.quadraticCurveTo(-168, -92, -184, -32);
-            ctx.lineTo(-148, -20);
-            ctx.quadraticCurveTo(-132, -68, -64, -92);
+            ctx.moveTo(-92, -118);
+            ctx.quadraticCurveTo(-165, -90, -178, -32);
+            ctx.lineTo(-144, -22);
+            ctx.quadraticCurveTo(-132, -68, -68, -92);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
             ctx.restore();
 
-            // Светлый утолщённый кожух ствола
-            ctx.fillStyle = '#9e9e9e';
+            // Уходящий вперёд толстый ствол-труба
+            ctx.fillStyle = '#9a9a9a';
             ctx.beginPath();
-            ctx.moveTo(-136, -180);
-            ctx.lineTo(-92, -206);
-            ctx.lineTo(-36, -136);
-            ctx.lineTo(-86, -108);
+            ctx.moveTo(-148, -174);
+            ctx.lineTo(-56, -138);
+            ctx.lineTo(-82, -96);
+            ctx.lineTo(-158, -152);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            // Блик на кожухе
+            // Светлый верхний блик
             ctx.fillStyle = '#e8e8e8';
             ctx.beginPath();
-            ctx.moveTo(-126, -182);
-            ctx.lineTo(-104, -195);
-            ctx.lineTo(-54, -135);
-            ctx.lineTo(-76, -122);
+            ctx.moveTo(-145, -172);
+            ctx.lineTo(-60, -137);
+            ctx.lineTo(-68, -124);
+            ctx.lineTo(-150, -164);
             ctx.closePath();
             ctx.fill();
 
-            // Дульный раструб (как на 1-м скриншоте)
-            ctx.fillStyle = '#6e6e6e';
+            // Дульный раструб
+            ctx.fillStyle = '#6c6c6c';
             ctx.beginPath();
-            ctx.ellipse(-118, -194, 24, 16, -0.52, 0, Math.PI * 2);
+            ctx.ellipse(-153, -163, 14, 19, -0.35, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#181818';
+            ctx.fillStyle = '#141414';
             ctx.beginPath();
-            ctx.ellipse(-122, -197, 12, 8, -0.52, 0, Math.PI * 2);
+            ctx.ellipse(-155, -164, 7, 10, -0.35, 0, Math.PI * 2);
             ctx.fill();
 
-            // Засечки фрагов
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 3;
+            // Массивная ствольная коробка ближе к камере (как на 1-м фото)
+            ctx.fillStyle = '#7e7e7e';
             ctx.beginPath();
-            ctx.moveTo(-94, -152); ctx.lineTo(-84, -138);
-            ctx.moveTo(-84, -158); ctx.lineTo(-74, -144);
-            ctx.moveTo(-74, -164); ctx.lineTo(-64, -150);
-            ctx.moveTo(-98, -144); ctx.lineTo(-62, -158);
-            ctx.stroke();
-
-            setInk(ctx, 6);
-
-            // Массивная ствольная коробка ближе к камере
-            ctx.fillStyle = '#787878';
-            ctx.beginPath();
-            ctx.moveTo(-84, -122);
-            ctx.lineTo(-22, -158);
-            ctx.lineTo(44, -78);
-            ctx.lineTo(-24, -38);
+            ctx.moveTo(-76, -136);
+            ctx.lineTo(18, -156);
+            ctx.lineTo(54, -76);
+            ctx.lineTo(-26, -46);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            // Двойной прицел-ушки сверху (как на 1-м скриншоте MOUSE!)
-            ctx.fillStyle = '#929292';
+            // Верхняя крышка с бликом
+            ctx.fillStyle = '#bcbcbc';
             ctx.beginPath();
-            ctx.roundRect(-42, -184, 18, 34, 8);
-            ctx.roundRect(-14, -172, 18, 34, 8);
+            ctx.moveTo(-72, -134);
+            ctx.lineTo(14, -153);
+            ctx.lineTo(24, -134);
+            ctx.lineTo(-64, -116);
+            ctx.closePath();
+            ctx.fill();
+
+            // Двойной прицел с отверстием (точно как на 1-м скриншоте MOUSE)
+            ctx.fillStyle = '#8a8a8a';
+            ctx.beginPath();
+            ctx.roundRect(-34, -180, 16, 32, 7);
+            ctx.roundRect(-8, -172, 16, 32, 7);
             ctx.fill();
             ctx.stroke();
 
-            // Круглая заклёпка/болт сзади
+            // Круглая заклёпка сзади ствольной коробки
             ctx.fillStyle = '#484848';
             ctx.beginPath();
-            ctx.arc(4, -92, 12, 0, Math.PI * 2);
+            ctx.arc(10, -98, 12, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
         }
 
-        // === ЛЕВАЯ БЕЛАЯ ПЕРЧАТКА (ПОДДЕРЖИВАЕТ СТВОЛ СЛЕВА-СНИЗУ КАК НА 1-М ФОТО) ===
-        const leftHandX = -105 - relPhase * 35;
-        const leftHandY = -62 + relPhase * 45;
-        drawRubberHoseArm(ctx, -260, 75, -185, -15, leftHandX, leftHandY, 46, '#707070');
-        drawMouseGlove(ctx, leftHandX, leftHandY, 1.18, -0.45 + relPhase * 0.5, false);
+        // === ЛЕВАЯ РУКА, ПОДДЕРЖИВАЮЩАЯ СТВОЛ СНИЗУ-СЛЕВА (КАК НА 1-М И 3-М ФОТО) ===
+        const lx = -102 - rel * 32;
+        const ly = -72 + rel * 42;
+        drawSleeve(ctx, -230, 80, -165, -5, lx, ly, 23);
+        drawCartoonHand(ctx, lx, ly, 1.12, -0.35 + rel * 0.4, 'support');
 
-        // === ПРАВАЯ РУКА-ШЛАНГ И ПЕРЧАТКА НА РУКОЯТИ ===
-        drawRubberHoseArm(ctx, 180, 95, 85, 15, -12, -35, 50, '#787878');
-        drawMouseGlove(ctx, -18, -42, 1.1, -0.45, false);
+        // === ПРАВАЯ РУКА НА РУКОЯТИ ===
+        drawSleeve(ctx, 175, 95, 85, 20, -4, -36, 25);
+        drawCartoonHand(ctx, -10, -42, 1.05, -0.4, 'fist');
 
         ctx.restore();
     }
