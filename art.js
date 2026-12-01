@@ -1,16 +1,33 @@
 window.GameArt = (function () {
     // =========================================================================
-    // 1. ПРОЦЕДУРНЫЕ ТЕКСТУРЫ СТЕН И ВРАГИ-КАРТЫ
+    // 1. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ РИСОВКИ ТУШЬЮ И ШТРИХОВКИ (SIN CITY / NOIR)
     // =========================================================================
-    function inkLine(g, x1, y1, x2, y2, w) {
-        g.strokeStyle = '#0d0d0d';
+    function inkLine(g, x1, y1, x2, y2, w, col) {
+        g.strokeStyle = col || '#050505';
         g.lineWidth = w || 2;
+        g.lineCap = 'round';
         g.beginPath();
         g.moveTo(x1, y1);
-        const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * 2.5;
-        const my = (y1 + y2) / 2 + (Math.random() - 0.5) * 2.5;
+        const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * 1.8;
+        const my = (y1 + y2) / 2 + (Math.random() - 0.5) * 1.8;
         g.quadraticCurveTo(mx, my, x2, y2);
         g.stroke();
+    }
+
+    function hatchRect(g, x, y, w, h, step, col) {
+        g.save();
+        g.beginPath();
+        g.rect(x, y, w, h);
+        g.clip();
+        g.strokeStyle = col || '#050505';
+        g.lineWidth = 1.5;
+        for (let i = -h; i < w + h; i += (step || 6)) {
+            g.beginPath();
+            g.moveTo(x + i, y);
+            g.lineTo(x + i - h, y + h);
+            g.stroke();
+        }
+        g.restore();
     }
 
     const TEX = {};
@@ -23,132 +40,272 @@ window.GameArt = (function () {
         c.width = S; c.height = TH;
         const g = c.getContext('2d');
 
-        g.fillStyle = '#cfcfcf';
+        g.fillStyle = '#080808';
         g.fillRect(0, 0, S, TH);
 
-        if (style === 'alley') {
-            g.fillStyle = '#8e8e8e';
+        if (style === 'casino') {
+            // === КАЗИНО: ИГРОВЫЕ АВТОМАТЫ (777), РУЛЕТКА И ВЫВЕСКА CASINO ===
+            g.fillStyle = '#e8e8e8';
+            g.fillRect(0, 0, S, S);
+            hatchRect(g, 0, 0, S, 26, 5, '#111');
+
+            g.fillStyle = '#050505';
+            g.fillRect(8, 4, 112, 20);
+            g.strokeStyle = '#ffffff';
+            g.lineWidth = 1.5;
+            g.strokeRect(10, 6, 108, 16);
+            g.fillStyle = '#ffffff';
+            g.font = 'bold 12px Courier New';
+            g.textAlign = 'center';
+            g.fillText(variant === 1 ? '★ JACKPOT ★' : '♠ CASINO ♣', 64, 18);
+
+            if (variant === 0) {
+                for (let m = 0; m < 2; m++) {
+                    const mx = 10 + m * 58;
+                    g.fillStyle = '#080808';
+                    g.fillRect(mx, 32, 48, 88);
+                    g.strokeStyle = '#fff';
+                    g.lineWidth = 1.5;
+                    g.strokeRect(mx + 2, 34, 44, 84);
+
+                    g.fillStyle = '#ffffff';
+                    g.fillRect(mx + 6, 42, 36, 22);
+                    g.fillStyle = '#050505';
+                    g.font = 'bold 13px Courier New';
+                    g.fillText('7 7 7', mx + 24, 57);
+
+                    inkLine(g, mx + 50, 50, mx + 50, 76, 3, '#050505');
+                    g.fillStyle = '#fff';
+                    g.beginPath(); g.arc(mx + 50, 48, 4, 0, Math.PI * 2); g.fill(); g.stroke();
+
+                    g.fillStyle = '#cfcfcf';
+                    g.fillRect(mx + 8, 86, 32, 22);
+                    hatchRect(g, mx + 8, 86, 32, 22, 4, '#050505');
+                }
+            } else {
+                g.fillStyle = '#080808';
+                g.beginPath(); g.arc(64, 72, 42, 0, Math.PI * 2); g.fill();
+                g.strokeStyle = '#ffffff';
+                g.lineWidth = 2.5;
+                g.beginPath(); g.arc(64, 72, 38, 0, Math.PI * 2); g.stroke();
+                g.beginPath(); g.arc(64, 72, 22, 0, Math.PI * 2); g.stroke();
+                for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+                    inkLine(g, 64, 72, 64 + Math.cos(a) * 38, 72 + Math.sin(a) * 38, 1.5, '#ffffff');
+                }
+                g.fillStyle = '#ffffff';
+                g.beginPath(); g.arc(64, 72, 7, 0, Math.PI * 2); g.fill();
+            }
+            g.fillStyle = '#050505';
+            g.fillRect(0, 120, S, 8);
+
+        } else if (style === 'club') {
+            // === ДЖАЗ-БАР «СЕРЕБРЯНАЯ ПУЛЯ» ===
+            g.fillStyle = '#dcdcdc';
+            g.fillRect(0, 0, S, S);
+            hatchRect(g, 0, 82, S, 46, 5, '#050505');
+
+            g.fillStyle = '#050505';
+            g.fillRect(20, 6, 88, 22);
+            g.strokeStyle = '#fff';
+            g.strokeRect(22, 8, 84, 18);
+            g.fillStyle = '#fff';
+            g.font = 'bold 13px Courier New';
+            g.textAlign = 'center';
+            g.fillText(variant === 1 ? '♪ JAZZ ♪' : '★ BAR ★', 64, 21);
+
+            for (let shelf = 0; shelf < 2; shelf++) {
+                const sy = 50 + shelf * 28;
+                g.fillStyle = '#050505';
+                g.fillRect(8, sy, 112, 4);
+                for (let bx = 14; bx <= 104; bx += 18) {
+                    g.fillStyle = '#080808';
+                    g.fillRect(bx, sy - 14, 10, 14);
+                    g.fillRect(bx + 3, sy - 20, 4, 6);
+                    g.fillStyle = '#ffffff';
+                    g.fillRect(bx + 2, sy - 12, 2, 10);
+                }
+            }
+
+        } else if (style === 'alley') {
+            // === НОЧНОЙ ПЕРЕУЛОК ===
+            g.fillStyle = '#cfcfcf';
             g.fillRect(0, 0, S, TH);
+
             for (let y = 0; y < TH; y += 16) {
-                inkLine(g, 0, y, S, y, 2);
+                inkLine(g, 0, y, S, y, 2, '#050505');
                 const off = (y / 16) % 2 ? 16 : 0;
                 for (let x = off; x < S; x += 32) {
-                    inkLine(g, x, y, x, y + 16, 1.8);
+                    inkLine(g, x, y, x, y + 16, 2, '#050505');
                     if ((x + y) % 64 === 0) {
-                        g.fillStyle = '#555';
-                        g.fillRect(x + 2, y + 2, 28, 12);
+                        g.fillStyle = '#080808';
+                        g.fillRect(x + 1, y + 1, 30, 14);
+                    } else if ((x + y) % 48 === 0) {
+                        hatchRect(g, x + 1, y + 1, 30, 14, 4, '#050505');
                     }
                 }
             }
-            const floors = [24, 78, 138];
+
+            const floors = [24, 86, 152];
             for (let f = 0; f < floors.length; f++) {
                 const wy = floors[f];
-                for (let wx = 18; wx <= 78; wx += 54) {
+                for (let wx = 16; wx <= 76; wx += 56) {
                     const lit = ((wx + wy + variant * 31) % 3 !== 0);
-                    g.fillStyle = '#111'; g.fillRect(wx - 3, wy - 3, 38, 42);
-                    g.fillStyle = lit ? '#f5f5f5' : '#2a2a2a';
-                    g.fillRect(wx, wy, 32, 36);
-                    inkLine(g, wx + 16, wy, wx + 16, wy + 36, 2.5);
-                    inkLine(g, wx, wy + 18, wx + 32, wy + 18, 2.5);
+                    g.fillStyle = '#050505';
+                    g.fillRect(wx - 4, wy - 4, 42, 48);
+                    g.fillStyle = lit ? '#ffffff' : '#141414';
+                    g.fillRect(wx, wy, 34, 40);
+                    inkLine(g, wx + 17, wy, wx + 17, wy + 40, 3, '#050505');
+                    inkLine(g, wx, wy + 20, wx + 34, wy + 20, 3, '#050505');
                 }
             }
+
+            if (variant === 1) {
+                g.fillStyle = '#050505';
+                g.fillRect(104, 0, 4, TH);
+                g.fillRect(120, 0, 4, TH);
+                for (let ly = 10; ly < TH; ly += 14) {
+                    g.fillRect(104, ly, 20, 3);
+                }
+            }
+
         } else if (style === 'docks') {
-            g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, S, TH);
+            // === ГРУЗОВОЙ ПРИЧАЛ ===
+            g.fillStyle = '#bdbdbd';
+            g.fillRect(0, 0, S, TH);
             for (let x = 0; x < S; x += 21) {
-                g.fillStyle = (x / 21) % 2 ? '#858585' : '#adadad';
-                g.fillRect(x, 0, 21, TH);
-                inkLine(g, x, 0, x, TH, 2.5);
+                if ((x / 21) % 2 === 1) hatchRect(g, x, 0, 21, TH, 5, '#050505');
+                inkLine(g, x, 0, x, TH, 3, '#050505');
             }
-            const wyList = [26, 76, 142];
-            for (let i = 0; i < wyList.length; i++) {
-                const wy = wyList[i];
-                g.fillStyle = '#111'; g.fillRect(22, wy, 84, 36);
-                g.fillStyle = i === 1 ? '#efefef' : '#333';
-                g.fillRect(26, wy + 4, 76, 28);
-            }
-        } else if (style === 'club' || style === 'casino') {
-            g.fillStyle = style === 'casino' ? '#e6e6e6' : '#d8d8d8';
-            g.fillRect(0, 0, S, 76);
-            for (let x = 0; x < S; x += 16) {
-                g.fillStyle = x % 32 === 0 ? '#b0b0b0' : '#e4e4e4';
-                g.fillRect(x, 0, 16, 76);
-                inkLine(g, x, 0, x, 76, 1.5);
-            }
-            g.fillStyle = '#4a4a4a'; g.fillRect(0, 76, S, 52);
-            inkLine(g, 0, 76, S, 76, 4);
-            if (variant === 1 || style === 'casino') {
-                g.fillStyle = '#111'; g.fillRect(38, 16, 52, 46);
-                g.fillStyle = '#fff'; g.fillRect(43, 21, 42, 36);
-                g.fillStyle = '#111'; g.font = 'bold 24px Courier New'; g.textAlign = 'center';
-                g.fillText(style === 'casino' ? '♦' : '♠', 64, 47);
-            }
+            g.fillStyle = '#050505';
+            g.fillRect(14, 145, 100, 95);
+            g.strokeStyle = '#ffffff';
+            g.lineWidth = 3;
+            g.strokeRect(18, 149, 92, 87);
+            inkLine(g, 18, 149, 110, 236, 3, '#ffffff');
+            g.fillStyle = '#ffffff';
+            g.font = 'bold 14px Courier New';
+            g.textAlign = 'center';
+            g.fillText('CARGO #4', 64, 196);
+
         } else if (style === 'station' || style === 'metro') {
-            g.fillStyle = style === 'metro' ? '#a4a4a4' : '#c8c8c8';
+            // === ЦЕНТРАЛЬНЫЙ ВОКЗАЛ И МЕТРО ===
+            g.fillStyle = '#e6e6e6';
             g.fillRect(0, 0, S, S);
-            g.fillStyle = '#3a3a3a'; g.fillRect(0, 92, S, 36);
-            inkLine(g, 0, 92, S, 92, 3.5);
+            hatchRect(g, 0, 92, S, 36, 4, '#050505');
+            inkLine(g, 0, 92, S, 92, 4, '#050505');
+
             if (style === 'metro') {
-                for (let y = 16; y < 90; y += 18) inkLine(g, 0, y, S, y, 1.5);
-                for (let x = 0; x < S; x += 32) inkLine(g, x, 0, x, 92, 1.5);
+                for (let y = 16; y < 92; y += 16) inkLine(g, 0, y, S, y, 2, '#050505');
+                for (let x = 0; x < S; x += 32) inkLine(g, x, 0, x, 92, 2, '#050505');
+                g.fillStyle = '#050505';
+                g.fillRect(16, 28, 96, 26);
+                g.fillStyle = '#ffffff';
+                g.font = 'bold 12px Courier New';
+                g.textAlign = 'center';
+                g.fillText('BROADWAY', 64, 45);
             } else {
-                g.fillStyle = '#1a1a1a';
-                g.beginPath(); g.arc(64, 44, 34, Math.PI, 0); g.lineTo(98, 86); g.lineTo(30, 86); g.closePath(); g.fill();
-                g.fillStyle = '#f4f4f4';
-                g.beginPath(); g.arc(64, 44, 29, Math.PI, 0); g.lineTo(93, 82); g.lineTo(35, 82); g.closePath(); g.fill();
-                inkLine(g, 64, 15, 64, 82, 2.5); inkLine(g, 35, 48, 93, 48, 2.5);
+                g.fillStyle = '#050505';
+                g.beginPath(); g.arc(64, 44, 36, Math.PI, 0); g.lineTo(100, 88); g.lineTo(28, 88); g.closePath(); g.fill();
+                g.fillStyle = '#ffffff';
+                g.beginPath(); g.arc(64, 44, 30, Math.PI, 0); g.lineTo(94, 84); g.lineTo(34, 84); g.closePath(); g.fill();
+                inkLine(g, 64, 14, 64, 84, 3, '#050505');
+                inkLine(g, 34, 48, 94, 48, 3, '#050505');
             }
+
         } else if (style === 'prison') {
-            g.fillStyle = '#7c7c7c'; g.fillRect(0, 0, S, S);
-            g.fillStyle = '#111'; g.fillRect(20, 14, 88, 96);
-            g.fillStyle = '#d8d8d8'; g.fillRect(24, 18, 80, 88);
-            g.fillStyle = '#111';
-            for (let bx = 30; bx <= 98; bx += 13) g.fillRect(bx, 18, 4, 88);
-            g.fillRect(24, 58, 80, 5);
+            // === ТЮРЬМА БЛЭКГЕЙТ ===
+            g.fillStyle = '#b8b8b8';
+            g.fillRect(0, 0, S, S);
+            hatchRect(g, 0, 0, S, S, 7, '#050505');
+            g.fillStyle = '#050505';
+            g.fillRect(16, 12, 96, 100);
+            g.fillStyle = '#ffffff';
+            g.fillRect(22, 18, 84, 88);
+            g.fillStyle = '#050505';
+            for (let bx = 28; bx <= 100; bx += 14) g.fillRect(bx, 18, 5, 88);
+            g.fillRect(22, 58, 84, 6);
+
         } else if (style === 'airship') {
-            g.fillStyle = '#181818'; g.fillRect(0, 0, S, TH);
-            g.fillStyle = '#a8a8a8'; g.fillRect(0, 110, S, TH - 110);
-            inkLine(g, 0, 110, S, 110, 4);
-            g.fillStyle = '#0d0d0d'; g.fillRect(16, 128, 96, 68);
-            g.strokeStyle = '#eee'; g.lineWidth = 3; g.strokeRect(16, 128, 96, 68);
-            g.fillStyle = '#ffffff'; g.beginPath(); g.arc(44, 152, 8, 0, Math.PI * 2); g.fill();
+            // === ДИРИЖАБЛЬ «ЧЁРНЫЙ ОРЁЛ» ===
+            g.fillStyle = '#080808';
+            g.fillRect(0, 0, S, TH);
+            g.fillStyle = '#d4d4d4';
+            g.fillRect(0, 112, S, TH - 112);
+            inkLine(g, 0, 112, S, 112, 5, '#050505');
+
+            g.fillStyle = '#050505';
+            g.fillRect(14, 126, 100, 74);
+            g.strokeStyle = '#ffffff';
+            g.lineWidth = 3;
+            g.strokeRect(16, 128, 96, 70);
+            g.fillStyle = '#ffffff';
+            g.beginPath(); g.arc(42, 150, 9, 0, Math.PI * 2); g.fill();
+            g.fillRect(24, 178, 80, 4);
+
         } else if (style === 'vault') {
-            g.fillStyle = '#b8b8b8'; g.fillRect(0, 0, S, S);
-            g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(8, 8, 112, 112);
-            g.beginPath(); g.arc(64, 64, 36, 0, Math.PI * 2); g.stroke();
+            // === ЗОЛОТОЕ ХРАНИЛИЩЕ ===
+            g.fillStyle = '#dcdcdc';
+            g.fillRect(0, 0, S, S);
+            g.strokeStyle = '#050505';
+            g.lineWidth = 5;
+            g.strokeRect(6, 6, 116, 116);
+            g.fillStyle = '#050505';
+            g.beginPath(); g.arc(64, 64, 40, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#ffffff';
+            g.beginPath(); g.arc(64, 64, 33, 0, Math.PI * 2); g.fill();
             for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
-                inkLine(g, 64, 64, 64 + Math.cos(a) * 36, 64 + Math.sin(a) * 36, 3);
+                inkLine(g, 64, 64, 64 + Math.cos(a) * 33, 64 + Math.sin(a) * 33, 4, '#050505');
             }
+            g.fillStyle = '#050505';
+            g.beginPath(); g.arc(64, 64, 10, 0, Math.PI * 2); g.fill();
+
         } else if (style === 'industrial') {
-            g.fillStyle = '#8c8c8c'; g.fillRect(0, 0, S, S);
-            inkLine(g, 0, 64, S, 64, 3); inkLine(g, 64, 0, 64, S, 3);
-            g.fillStyle = '#111';
+            // === ПОДПОЛЬНАЯ ТИПОГРАФИЯ / ЗАВОД ===
+            g.fillStyle = '#c4c4c4';
+            g.fillRect(0, 0, S, S);
+            hatchRect(g, 0, 64, S, 64, 5, '#050505');
+            inkLine(g, 0, 64, S, 64, 4, '#050505');
+            inkLine(g, 64, 0, 64, S, 4, '#050505');
+            g.fillStyle = '#050505';
             for (let rx = 10; rx < S; rx += 22) {
-                g.beginPath(); g.arc(rx, 8, 2.2, 0, Math.PI * 2); g.arc(rx, 56, 2.2, 0, Math.PI * 2);
-                g.arc(rx, 72, 2.2, 0, Math.PI * 2); g.arc(rx, 120, 2.2, 0, Math.PI * 2); g.fill();
+                g.beginPath();
+                g.arc(rx, 8, 3, 0, Math.PI * 2);
+                g.arc(rx, 56, 3, 0, Math.PI * 2);
+                g.fill();
             }
+
         } else {
-            g.fillStyle = '#ededed'; g.fillRect(0, 0, S, S);
-            g.strokeStyle = '#777'; g.lineWidth = 1.8;
-            g.beginPath(); g.moveTo(0, 20); g.bezierCurveTo(40, 10, 70, 60, 128, 45); g.stroke();
-            g.beginPath(); g.moveTo(20, 128); g.bezierCurveTo(55, 80, 90, 95, 115, 0); g.stroke();
-            inkLine(g, 0, 14, S, 14, 3); inkLine(g, 0, 112, S, 112, 3);
+            // === ПЕНТХАУС ЧЁРНОГО ТУЗА ===
+            g.fillStyle = '#f2f2f2';
+            g.fillRect(0, 0, S, S);
+            inkLine(g, 0, 18, S, 18, 4, '#050505');
+            inkLine(g, 0, 110, S, 110, 4, '#050505');
+            g.strokeStyle = '#050505';
+            g.lineWidth = 2.5;
+            g.beginPath(); g.moveTo(0, 26); g.bezierCurveTo(40, 14, 70, 68, 128, 48); g.stroke();
+            g.beginPath(); g.moveTo(18, 110); g.bezierCurveTo(55, 72, 90, 90, 115, 18); g.stroke();
+            if (variant === 1) {
+                g.fillStyle = '#050505';
+                g.font = 'bold 42px Courier New';
+                g.textAlign = 'center';
+                g.fillText('♠', 64, 78);
+            }
         }
 
-        for (let i = 0; i < (isStreet ? 240 : 140); i++) {
-            g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.22)';
-            g.fillRect(Math.random() * S, Math.random() * TH, 1.5, 1.5);
-        }
         TEX[key] = c;
         return c;
     }
 
+    // =========================================================================
+    // 2. ВРАГИ — ЖИВЫЕ ИГРАЛЬНЫЕ КАРТЫ В СТИЛЕ НУАР-КОМИКСА ТУШЬЮ
+    // =========================================================================
     function drawCardEnemy(ctx, sx, sy, sz, e) {
         const dead = !e.alive && e.deadT > 0, dp = dead ? (25 - e.deadT) / 25 : 0;
         const knocked = e.alive && e.knockdown > 0;
         const b = dead ? -dp * sz * 0.6 : (knocked ? sz * 0.48 : Math.sin(e.bob) * sz * 0.05);
         const sc = e.type === 'boss' ? 1.25 : (e.type === 'bruiser' ? 1.15 : 1.0);
-        const cw = sz * 0.46 * sc * (e.type === 'bruiser' ? 1.18 : 1.0);
-        const ch = sz * 0.68 * sc;
+        const cw = sz * 0.48 * sc * (e.type === 'bruiser' ? 1.16 : 1.0);
+        const ch = sz * 0.70 * sc;
 
         ctx.save();
         ctx.translate(sx, sy + b);
@@ -163,26 +320,34 @@ window.GameArt = (function () {
         }
 
         const leg = Math.sin(e.bob) * cw * 0.12;
-        const inkCol = e.flash ? '#fff' : '#111';
-        const paper = e.flash ? '#111' : '#f4f4f4';
+        const inkCol = e.flash ? '#ffffff' : '#050505';
+        const paper = e.flash ? '#050505' : '#f7f7f7';
 
-        ctx.strokeStyle = inkCol; ctx.lineWidth = Math.max(3, cw * 0.09); ctx.beginPath();
+        // Тонкие ноги и классические ботинки с белым бликом
+        ctx.strokeStyle = inkCol; ctx.lineWidth = Math.max(3.5, cw * 0.1); ctx.beginPath();
         ctx.moveTo(-cw * 0.22, ch * 0.42); ctx.quadraticCurveTo(-cw * 0.3 + leg, ch * 0.58, -cw * 0.25, ch * 0.72);
         ctx.moveTo(cw * 0.22, ch * 0.42); ctx.quadraticCurveTo(cw * 0.3 - leg, ch * 0.58, cw * 0.25, ch * 0.72);
         ctx.stroke();
 
         ctx.fillStyle = inkCol; ctx.beginPath();
-        ctx.ellipse(-cw * 0.28, ch * 0.73, cw * 0.16, ch * 0.05, 0, 0, Math.PI * 2);
-        ctx.ellipse(cw * 0.28, ch * 0.73, cw * 0.16, ch * 0.05, 0, 0, Math.PI * 2);
+        ctx.ellipse(-cw * 0.28, ch * 0.73, cw * 0.17, ch * 0.055, 0, 0, Math.PI * 2);
+        ctx.ellipse(cw * 0.28, ch * 0.73, cw * 0.17, ch * 0.055, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = paper; ctx.strokeStyle = inkCol; ctx.lineWidth = Math.max(2, cw * 0.05);
+        // Прямоугольник игральной карты
+        ctx.fillStyle = paper; ctx.strokeStyle = inkCol; ctx.lineWidth = Math.max(2.5, cw * 0.055);
         ctx.fillRect(-cw / 2, -ch * 0.38, cw, ch * 0.82);
-        ctx.strokeRect(-cw / 2, -ch * 0.38, cw, ch * 0.82);
 
+        // Жёсткая нуарная тень справа на карте (как сел-шейдинг на руках)
+        ctx.fillStyle = inkCol;
+        ctx.fillRect(cw * 0.30, -ch * 0.38, cw * 0.20, ch * 0.82);
+
+        // Жирный контур и внутренняя рамка карты
+        ctx.strokeRect(-cw / 2, -ch * 0.38, cw, ch * 0.82);
         ctx.lineWidth = 1.5;
         ctx.strokeRect(-cw * 0.42, -ch * 0.31, cw * 0.84, ch * 0.68);
 
+        // Ранг и масть в углу карты (A♠, K♣, Q♠, 10♦, J♠)
         let rank = 'J♠';
         let suit = '♣';
         if (e.type === 'boss') { rank = 'A♠'; suit = '♠'; }
@@ -191,47 +356,56 @@ window.GameArt = (function () {
         else if (e.type === 'sniper') { rank = 'Q♠'; suit = '♠'; }
 
         ctx.fillStyle = inkCol;
-        ctx.font = 'bold ' + Math.max(10, Math.floor(cw * 0.21)) + 'px Courier New';
+        ctx.font = 'bold ' + Math.max(10, Math.floor(cw * 0.22)) + 'px Courier New';
         ctx.textAlign = 'left';
-        ctx.fillText(rank, -cw * 0.4, -ch * 0.16);
+        ctx.fillText(rank, -cw * 0.40, -ch * 0.16);
 
+        // Глаза "пирожком" в стиле 1930-х с резкими бровями
+        ctx.fillStyle = inkCol;
         ctx.beginPath();
-        ctx.arc(-cw * 0.13, -ch * 0.04, cw * 0.09, 0.3, Math.PI * 1.7); ctx.lineTo(-cw * 0.13, -ch * 0.04); ctx.fill();
+        ctx.arc(-cw * 0.15, -ch * 0.03, cw * 0.095, 0.3, Math.PI * 1.7); ctx.lineTo(-cw * 0.15, -ch * 0.03); ctx.fill();
         ctx.beginPath();
-        ctx.arc(cw * 0.13, -ch * 0.04, cw * 0.09, 0.3, Math.PI * 1.7); ctx.lineTo(cw * 0.13, -ch * 0.04); ctx.fill();
+        ctx.arc(cw * 0.11, -ch * 0.03, cw * 0.095, 0.3, Math.PI * 1.7); ctx.lineTo(cw * 0.11, -ch * 0.03); ctx.fill();
 
         if (e.type === 'sniper') {
             ctx.strokeStyle = inkCol; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.arc(cw * 0.13, -ch * 0.04, cw * 0.13, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cw * 0.11, -ch * 0.03, cw * 0.14, 0, Math.PI * 2); ctx.stroke();
         }
 
-        ctx.lineWidth = Math.max(2, cw * 0.04);
+        // Нахмуренные брови и гангстерская ухмылка
+        ctx.lineWidth = Math.max(2, cw * 0.045);
         ctx.beginPath();
-        ctx.moveTo(-cw * 0.24, -ch * 0.13); ctx.lineTo(-cw * 0.04, -ch * 0.09);
-        ctx.moveTo(cw * 0.24, -ch * 0.13); ctx.lineTo(cw * 0.04, -ch * 0.09);
-        ctx.arc(0, ch * 0.08, cw * 0.18, 0.15, Math.PI - 0.15);
+        ctx.moveTo(-cw * 0.26, -ch * 0.13); ctx.lineTo(-cw * 0.05, -ch * 0.08);
+        ctx.moveTo(cw * 0.22, -ch * 0.13); ctx.lineTo(cw * 0.02, -ch * 0.08);
+        ctx.arc(-cw * 0.02, ch * 0.08, cw * 0.18, 0.15, Math.PI - 0.15);
         ctx.stroke();
 
-        ctx.font = 'bold ' + Math.max(14, Math.floor(cw * 0.42)) + 'px Courier New';
+        // Крупная карточная масть в центре карты
+        ctx.fillStyle = inkCol;
+        ctx.font = 'bold ' + Math.max(15, Math.floor(cw * 0.44)) + 'px Courier New';
         ctx.textAlign = 'center';
-        ctx.fillText(suit, 0, ch * 0.32);
+        ctx.fillText(suit, -cw * 0.04, ch * 0.33);
 
+        // Шляпа Федора или кепка громилы с белым бликом
         ctx.fillStyle = inkCol;
         if (e.type === 'bruiser') {
             ctx.fillRect(-cw * 0.42, -ch * 0.5, cw * 0.84, ch * 0.12);
             ctx.fillRect(-cw * 0.25, -ch * 0.42, cw * 0.72, ch * 0.05);
         } else {
-            ctx.beginPath(); ctx.ellipse(0, -ch * 0.4, cw * 0.58, ch * 0.05, -0.08, 0, Math.PI * 2); ctx.fill();
-            ctx.fillRect(-cw * 0.34, -ch * 0.58, cw * 0.68, ch * 0.18);
-            ctx.fillStyle = paper; ctx.fillRect(-cw * 0.34, -ch * 0.46, cw * 0.68, ch * 0.035);
+            ctx.beginPath(); ctx.ellipse(0, -ch * 0.4, cw * 0.60, ch * 0.055, -0.08, 0, Math.PI * 2); ctx.fill();
+            ctx.fillRect(-cw * 0.35, -ch * 0.59, cw * 0.70, ch * 0.19);
+            ctx.fillStyle = paper;
+            ctx.fillRect(-cw * 0.35, -ch * 0.46, cw * 0.70, ch * 0.035);
+            ctx.fillRect(-cw * 0.30, -ch * 0.55, cw * 0.10, ch * 0.07);
         }
 
-        ctx.strokeStyle = inkCol; ctx.lineWidth = Math.max(2.5, cw * 0.07);
+        // Рука-шланг в белой перчатке с пистолетом
+        ctx.strokeStyle = inkCol; ctx.lineWidth = Math.max(3, cw * 0.075);
         ctx.beginPath(); ctx.moveTo(cw * 0.46, ch * 0.05); ctx.quadraticCurveTo(cw * 0.68, ch * 0.15, cw * 0.62, ch * 0.22); ctx.stroke();
 
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cw * 0.62, ch * 0.22, cw * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#000';
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#050505'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(cw * 0.62, ch * 0.22, cw * 0.135, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#050505';
         if (e.type === 'sniper' || e.type === 'bruiser') {
             ctx.fillRect(cw * 0.48, ch * 0.15, cw * 0.46, ch * 0.07);
         } else {
@@ -242,19 +416,19 @@ window.GameArt = (function () {
 
         if (knocked) {
             ctx.save();
-            ctx.fillStyle = '#000';
+            ctx.fillStyle = '#050505';
             ctx.fillRect(sx - 44, sy + sz * 0.15, 88, 20);
-            ctx.strokeStyle = '#fff';
+            ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 1.5;
             ctx.strokeRect(sx - 44, sy + sz * 0.15, 88, 20);
-            ctx.fillStyle = '#fff';
+            ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 11px Courier New';
             ctx.textAlign = 'center';
             ctx.fillText('ДОБИТЬ!', sx, sy + sz * 0.15 + 14);
             ctx.restore();
         } else if (e.stun > 0 && e.alive) {
             ctx.save();
-            ctx.fillStyle = '#fff';
+            ctx.fillStyle = '#ffffff';
             ctx.font = 'bold ' + Math.max(11, Math.floor(cw * 0.26)) + 'px Courier New';
             ctx.textAlign = 'center';
             ctx.fillText('★ ★', sx, sy - ch * 0.66);
@@ -263,14 +437,14 @@ window.GameArt = (function () {
 
         if (e.type === 'boss' && e.alive && !knocked) {
             ctx.save();
-            ctx.fillStyle = '#000'; ctx.fillRect(sx - cw * 0.55, sy - ch * 0.76, cw * 1.1, 8);
-            ctx.fillStyle = '#fff'; ctx.fillRect(sx - cw * 0.52, sy - ch * 0.75, cw * 1.04 * (e.hp / e.maxHp), 6);
+            ctx.fillStyle = '#050505'; ctx.fillRect(sx - cw * 0.55, sy - ch * 0.76, cw * 1.1, 8);
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - cw * 0.52, sy - ch * 0.75, cw * 1.04 * (e.hp / e.maxHp), 6);
             ctx.restore();
         }
     }
 
     // =========================================================================
-    // 2. ЗАГРУЗЧИК СПРАЙТОВ ОРУЖИЯ И РУК С АВТО-ХРОМАКЕЕМ
+    // 3. ЗАГРУЗЧИК СПРАЙТОВ ОРУЖИЯ И РУК С АВТО-ХРОМАКЕЕМ
     // =========================================================================
     const SPRITES = {};
     const SPRITE_FILES = {
@@ -328,7 +502,7 @@ window.GameArt = (function () {
     });
 
     // =========================================================================
-    // 3. ЧАСТИЦЫ ВЫСТРЕЛА (ГИЛЬЗЫ, КОЛЕЧКИ ДЫМА, ВСПЫШКИ)
+    // 4. ЧАСТИЦЫ ВЫСТРЕЛА И ОТРИСОВКА РУК С ОРУЖИЕМ
     // =========================================================================
     let animFrame = 0;
     let lastShootT = 0;
@@ -411,9 +585,6 @@ window.GameArt = (function () {
         ctx.restore();
     }
 
-    // =========================================================================
-    // 4. ОТРИСОВКА СПРАЙТОВ РУК, ОРУЖИЯ, КУЛАКА И ПИНКА
-    // =========================================================================
     function drawHeroHands(ctx, W, H, p) {
         animFrame++;
 
@@ -441,7 +612,6 @@ window.GameArt = (function () {
 
         updateFX(ctx);
 
-        // --- АНИМАЦИЯ ПИНКА (kick.png) ---
         if (p.kickT > 0 && SPRITES.kick) {
             const prog = Math.sin((p.kickT / 18) * Math.PI);
             const size = H * (0.76 + prog * 0.24);
@@ -455,7 +625,6 @@ window.GameArt = (function () {
             ctx.restore();
         }
 
-        // --- АНИМАЦИЯ УДАРА КУЛАКОМ (punch.png) ---
         if (p.punchT > 0 && SPRITES.punch) {
             const prog = Math.sin((p.punchT / 16) * Math.PI);
             const size = H * (0.72 + prog * 0.28);
@@ -476,7 +645,6 @@ window.GameArt = (function () {
         const by = Math.abs(Math.sin(steppedBob)) * 7 + idle;
         const rel = p.reloadT > 0 ? Math.sin((p.reloadT / 22) * Math.PI) : 0;
 
-        // --- 1. БЕЙСБОЛЬНАЯ БИТА (bat.png) ---
         if (p.wpn === 'bat') {
             if (!SPRITES.bat) return;
             const swing = p.shootT > 0 ? Math.sin((p.shootT / 18) * Math.PI) : 0;
@@ -499,8 +667,6 @@ window.GameArt = (function () {
             return;
         }
 
-        // --- 2. ПИСТОЛЕТ / РЕВОЛЬВЕР (gun_rev.png) ---
-        // Сдвинут правее (W * 0.70) и чуть ниже (H + 54), чтобы не закрывать центр и кнопки
         if (p.wpn === 'revolver') {
             if (!SPRITES.revolver) return;
             const rawShot = p.shootT > 0 ? (p.shootT / 15) : 0;
@@ -521,8 +687,6 @@ window.GameArt = (function () {
             return;
         }
 
-        // --- 3. АВТОМАТ / ПП (gun_ak.png) ---
-        // Сдвинут левее (W * 0.34) и ниже (H + 56), чтобы приклад уходил в угол, а кнопки справа были свободны
         if (p.wpn === 'ak47') {
             if (!SPRITES.ak47) return;
             const rawShot = p.shootT > 0 ? (p.shootT / 6) : 0;
