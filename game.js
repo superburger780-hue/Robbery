@@ -68,17 +68,18 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function save() {
         try {
-            localStorage.setItem('razboy_15ch_v1', JSON.stringify({
+            localStorage.setItem('razboy_15ch_v2', JSON.stringify({
                 ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp, sc: p.score, ak: p.hasAK, am: p.ammo, cl: clues
             }));
         } catch (e) {}
     }
 
     function load() {
-        try { const raw = localStorage.getItem('razboy_15ch_v1'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+        try { const raw = localStorage.getItem('razboy_15ch_v2'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
     }
 
     function updateMenu() {
+        if (CHAPTERS.length === 0) return;
         const s = load();
         if (s) {
             unlocked = Math.max(unlocked, s.unl || 0);
@@ -256,7 +257,6 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!soundEnabled) stopMusic(); else if (gameState === 'PLAYING') bgMusic.play().catch(() => {});
         e.currentTarget.innerHTML = '<span class="suit">♥</span> ' + (soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ');
     };
-
     const keys = {}; let touchSprint = false;
     window.onkeydown = e => {
         keys[e.code] = true;
@@ -466,9 +466,19 @@ window.addEventListener('DOMContentLoaded', () => {
             } else toast('РУБИЛЬНИК (' + switchesActivated + '/' + switchesTotal + ')');
         }
         else if (cell === 2) {
-            const aliveCount = enemies.filter(e => e.alive).length;
-            if (aliveCount > 0) { if (toastTime <= 0) toast('ВЫХОД ЗАБЛОКИРОВАН! Врагов: ' + aliveCount); }
-            else { setTile(pxC, pyC, 0); playSound('pickup'); exitChapter(); return; }
+            const aliveList = enemies.filter(e => e.alive);
+            if (aliveList.length > 0) {
+                if (toastTime <= 0) {
+                    const target = aliveList.at(0);
+                    let ang = Math.atan2(target.y - p.y, target.x - p.x) - p.dir;
+                    while (ang < -Math.PI) ang += Math.PI * 2;
+                    while (ang > Math.PI) ang -= Math.PI * 2;
+                    const side = Math.abs(ang) < 0.7 ? 'ВПЕРЕДИ' : (Math.abs(ang) > 2.4 ? 'СЗАДИ' : (ang > 0 ? 'СПРАВА' : 'СЛЕВА'));
+                    toast('ВЫХОД ЗАБЛОКИРОВАН! Врагов: ' + aliveList.length + ' (' + side + ')');
+                }
+            } else {
+                setTile(pxC, pyC, 0); playSound('pickup'); exitChapter(); return;
+            }
         }
 
         for (let i = drops.length - 1; i >= 0; i--) {
@@ -484,6 +494,11 @@ window.addEventListener('DOMContentLoaded', () => {
         if (p.punchT > 0) p.punchT--; if (p.punchCd > 0) p.punchCd--; if (dmgFlash > 0) dmgFlash--; if (hitMarkerT > 0) hitMarkerT--;
         if (shakeT > 0) shakeT--; if (toastTime > 0) toastTime--;
         for (let i = parts.length - 1; i >= 0; i--) { const pt = parts.at(i); pt.x += pt.vx; pt.y += pt.vy; if (--pt.life <= 0) parts.splice(i, 1); }
+
+        const remEnemies = enemies.filter(e => e.alive);
+        if (remEnemies.length > 0 && remEnemies.length <= 2) {
+            remEnemies.forEach(e => { e.alert = true; });
+        }
 
         enemies.forEach(e => {
             if (!e.alive) { if (e.deadT > 0) e.deadT--; return; }
@@ -504,8 +519,8 @@ window.addEventListener('DOMContentLoaded', () => {
                     e.talked = true; showDialogue(dlgQueue.at(dlgIndex).speaker, dlgQueue.at(dlgIndex).text, 210); dlgIndex++;
                 }
             }
-            if (e.alert && d < 13) {
-                const spd = e.type === 'boss' ? 0.032 : (e.type === 'bruiser' ? 0.029 : 0.024);
+            if (e.alert && d < 25) {
+                const spd = e.type === 'boss' ? 0.032 : (e.type === 'bruiser' ? 0.029 : 0.025);
                 let vx = 0, vy = 0;
                 if (!sees || d > 3.0) { vx += (dx / d) * spd; vy += (dy / d) * spd; }
                 if (canMove(e.x + vx, e.y, 0.25)) e.x += vx;
@@ -542,7 +557,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const fin = CHAPTERS.at(chIdx), next = chIdx + 1;
         if (next >= CHAPTERS.length) {
             showScene('ФИНАЛ • БОНУС +' + bonus, fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ ДЕЛО', () => {
-                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_15ch_v1');
+                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_15ch_v2');
                 $('end-title').textContent = 'ДЕЛО ЗАКРЫТО!';
                 $('end-text').textContent = 'Синдикат разгромлен! Улик: ' + clues.length + '/' + CHAPTERS.length + '. Счет: ' + p.score;
                 $('btn-retry').classList.add('hidden'); $('screen-end').classList.remove('hidden');
