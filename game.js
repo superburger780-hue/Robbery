@@ -15,16 +15,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function startChapterMusic() {
         if (!soundEnabled) return;
-        try {
-            bgMusic.pause();
-            bgMusic.currentTime = 0;
-            bgMusic.play().catch(() => {});
-        } catch (e) {}
+        try { bgMusic.pause(); bgMusic.currentTime = 0; bgMusic.play().catch(() => {}); } catch (e) {}
     }
-
-    function stopMusic() {
-        try { bgMusic.pause(); } catch (e) {}
-    }
+    function stopMusic() { try { bgMusic.pause(); } catch (e) {} }
 
     function playSound(type) {
         if (!soundEnabled || !AudioCtx) return;
@@ -33,58 +26,40 @@ window.addEventListener('DOMContentLoaded', () => {
             if (audioCtx.state === 'suspended') audioCtx.resume();
             const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), now = audioCtx.currentTime;
             osc.connect(gain); gain.connect(audioCtx.destination);
-            if (type === 'revolver') {
-                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(195, now);
-                osc.frequency.exponentialRampToValueAtTime(26, now + 0.19);
-                gain.gain.setValueAtTime(0.32, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
-                osc.start(now); osc.stop(now + 0.19);
-            } else if (type === 'ak47') {
-                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(145, now);
-                osc.frequency.exponentialRampToValueAtTime(32, now + 0.11);
-                gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
-                osc.start(now); osc.stop(now + 0.11);
-            } else if (type === 'bat_swing' || type === 'kick' || type === 'punch') {
-                osc.type = 'triangle'; osc.frequency.setValueAtTime(type === 'kick' ? 120 : 165, now);
-                osc.frequency.exponentialRampToValueAtTime(38, now + 0.16);
-                gain.gain.setValueAtTime(0.36, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
-                osc.start(now); osc.stop(now + 0.16);
-            } else if (type === 'bat_hit' || type === 'finisher') {
-                osc.type = 'square'; osc.frequency.setValueAtTime(type === 'finisher' ? 110 : 150, now);
-                osc.frequency.exponentialRampToValueAtTime(28, now + 0.18);
-                gain.gain.setValueAtTime(0.42, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
-                osc.start(now); osc.stop(now + 0.18);
-            } else if (type === 'pickup' || type === 'reload') {
-                osc.type = 'sine'; osc.frequency.setValueAtTime(520, now);
-                osc.frequency.setValueAtTime(780, now + 0.08);
-                gain.gain.setValueAtTime(0.22, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.18);
-                osc.start(now); osc.stop(now + 0.18);
-            } else if (type === 'unlock') {
-                osc.type = 'triangle'; osc.frequency.setValueAtTime(320, now);
-                osc.frequency.setValueAtTime(640, now + 0.12);
-                gain.gain.setValueAtTime(0.3, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.28);
-                osc.start(now); osc.stop(now + 0.28);
-            } else if (type === 'hit') {
-                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(95, now);
-                osc.frequency.linearRampToValueAtTime(38, now + 0.14);
-                gain.gain.setValueAtTime(0.28, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.14);
-                osc.start(now); osc.stop(now + 0.14);
-            } else if (type === 'enemy_shoot') {
-                osc.type = 'square'; osc.frequency.setValueAtTime(130, now);
-                osc.frequency.exponentialRampToValueAtTime(30, now + 0.12);
-                gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
-                osc.start(now); osc.stop(now + 0.12);
+            const mapSnd = {
+                revolver: ['sawtooth', 195, 26, 0.19, 0.32],
+                ak47: ['sawtooth', 145, 32, 0.11, 0.3],
+                bat_swing: ['triangle', 165, 38, 0.16, 0.36],
+                punch: ['triangle', 165, 38, 0.16, 0.36],
+                kick: ['triangle', 120, 38, 0.16, 0.36],
+                bat_hit: ['square', 150, 28, 0.18, 0.42],
+                finisher: ['square', 110, 28, 0.18, 0.42],
+                hit: ['sawtooth', 95, 38, 0.14, 0.28],
+                enemy_shoot: ['square', 130, 30, 0.12, 0.2]
+            };
+            if (mapSnd[type]) {
+                const [t, f1, f2, d, g] = mapSnd[type];
+                osc.type = t; osc.frequency.setValueAtTime(f1, now);
+                osc.frequency.exponentialRampToValueAtTime(f2, now + d);
+                gain.gain.setValueAtTime(g, now); gain.gain.exponentialRampToValueAtTime(0.01, now + d);
+                osc.start(now); osc.stop(now + d);
+            } else {
+                osc.type = type === 'unlock' ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(type === 'unlock' ? 320 : 520, now);
+                osc.frequency.setValueAtTime(type === 'unlock' ? 640 : 780, now + 0.08);
+                gain.gain.setValueAtTime(0.25, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now); osc.stop(now + 0.2);
             }
         } catch (e) {}
     }
 
-    const CHAPTER_TIME_LIMIT = 231; // 3:51
+    const CHAPTER_TIME_LIMIT = 231;
     let timeLeft = CHAPTER_TIME_LIMIT, lastSecondTick = 0;
     let gameState = 'MENU', chIdx = 0, unlocked = 0, clues = [];
     let map = [], enemies = [], parts = [], drops = [];
     let dmgFlash = 0, hitMarkerT = 0, shakeT = 0, toastMsg = '', toastTime = 0, sceneCb = null, tick = 0;
     let ambushDone = false, currentAmbush = null, sceneAnimTick = 0, typeTimer = null;
     let dlgQueue = [], dlgTimer = 0, dlgIndex = 0;
-
     let hasKeycard = false, switchesTotal = 0, switchesActivated = 0, safeSolved = false, activeSafeCoords = null;
 
     const p = {
@@ -96,18 +71,16 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const $ = id => document.getElementById(id);
     const toast = msg => { toastMsg = msg; toastTime = 165; };
-
-    function formatTime(sec) {
+    const formatTime = sec => {
         const s = Math.max(0, Math.ceil(sec));
         return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
-    }
+    };
 
     function showDialogue(speaker, text, duration) {
-        const box = $('dialogue-banner');
-        if (!box) return;
+        if (!$('dialogue-banner')) return;
         $('dlg-speaker').textContent = speaker;
         $('dlg-text').textContent = text;
-        box.classList.remove('hidden');
+        $('dialogue-banner').classList.remove('hidden');
         dlgTimer = duration || 220;
     }
 
@@ -137,10 +110,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function hideScreens() {
         document.querySelectorAll('.overlay-screen').forEach(el => el.classList.add('hidden'));
-        if ($('mobile-controls')) $('mobile-controls').classList.add('hidden');
-        if ($('hud-top')) $('hud-top').classList.add('hidden');
-        if ($('dialogue-banner')) $('dialogue-banner').classList.add('hidden');
-        if ($('safe-modal')) $('safe-modal').classList.add('hidden');
+        ['mobile-controls', 'hud-top', 'dialogue-banner', 'safe-modal'].forEach(id => {
+            if ($(id)) $(id).classList.add('hidden');
+        });
     }
 
     function openMenu() {
@@ -160,10 +132,8 @@ window.addEventListener('DOMContentLoaded', () => {
         $('btn-scene-next').textContent = btn;
         sceneCb = cb;
         $('screen-scene').classList.remove('hidden');
-
         if (typeTimer) clearInterval(typeTimer);
-        const box = $('scene-content');
-        box.innerHTML = '<b>' + spk + '</b><br><br><span id="typed-txt"></span>';
+        $('scene-content').innerHTML = '<b>' + spk + '</b><br><br><span id="typed-txt"></span>';
         const target = $('typed-txt');
         let pos = 0;
         typeTimer = setInterval(() => {
@@ -181,8 +151,7 @@ window.addEventListener('DOMContentLoaded', () => {
         sctx.fillStyle = '#1c1c1c';
         for (let i = 0; i < 10; i++) {
             const bx = ((i * 65 - sceneAnimTick * 0.6) % (sw + 65) + (sw + 65)) % (sw + 65) - 65;
-            const bh = 40 + (i % 4) * 18;
-            sctx.fillRect(bx, sh - bh, 52, bh);
+            sctx.fillRect(bx, sh - (40 + (i % 4) * 18), 52, 40 + (i % 4) * 18);
         }
         const walkY = Math.abs(Math.sin(sceneAnimTick * 0.14)) * 4, dx = 95, dy = sh - 18 - walkY;
         sctx.fillStyle = '#f5f5f5'; sctx.strokeStyle = '#000'; sctx.lineWidth = 2;
@@ -197,7 +166,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function createEnemy(e, initialCd) {
-        let baseCd = e.type === 'boss' ? 38 : (e.type === 'sniper' ? 68 : (e.type === 'bruiser' ? 62 : (e.type === 'enforcer' ? 46 : 54)));
+        const baseCd = e.type === 'boss' ? 38 : (e.type === 'sniper' ? 68 : (e.type === 'bruiser' ? 62 : (e.type === 'enforcer' ? 46 : 54)));
         return {
             x: e.x, y: e.y, hp: e.hp, maxHp: e.hp, type: e.type || 'thug',
             alive: true, deadT: 0, bob: Math.random() * 6, cd: initialCd || baseCd,
@@ -309,6 +278,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!soundEnabled) stopMusic(); else if (gameState === 'PLAYING') bgMusic.play().catch(() => {});
         e.currentTarget.innerHTML = '<span class="suit">♥</span> ' + (soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ');
     };
+
     const keys = {}; let touchSprint = false;
     window.onkeydown = e => {
         keys[e.code] = true;
