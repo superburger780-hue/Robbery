@@ -1,5 +1,5 @@
 window.addEventListener('DOMContentLoaded', () => {
-    const CHAPTERS = window.CHAPTERS || [];
+    const CHAPTERS = window.CHAPTERS || new Array();
     const Art = window.GameArt;
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -26,40 +26,22 @@ window.addEventListener('DOMContentLoaded', () => {
             if (audioCtx.state === 'suspended') audioCtx.resume();
             const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), now = audioCtx.currentTime;
             osc.connect(gain); gain.connect(audioCtx.destination);
-            const mapSnd = {
-                revolver: ['sawtooth', 195, 26, 0.19, 0.32],
-                ak47: ['sawtooth', 145, 32, 0.11, 0.3],
-                bat_swing: ['triangle', 165, 38, 0.16, 0.36],
-                punch: ['triangle', 165, 38, 0.16, 0.36],
-                kick: ['triangle', 120, 38, 0.16, 0.36],
-                bat_hit: ['square', 150, 28, 0.18, 0.42],
-                finisher: ['square', 110, 28, 0.18, 0.42],
-                hit: ['sawtooth', 95, 38, 0.14, 0.28],
-                enemy_shoot: ['square', 130, 30, 0.12, 0.2]
-            };
-            if (mapSnd[type]) {
-                const [t, f1, f2, d, g] = mapSnd[type];
-                osc.type = t; osc.frequency.setValueAtTime(f1, now);
-                osc.frequency.exponentialRampToValueAtTime(f2, now + d);
-                gain.gain.setValueAtTime(g, now); gain.gain.exponentialRampToValueAtTime(0.01, now + d);
-                osc.start(now); osc.stop(now + d);
-            } else {
-                osc.type = type === 'unlock' ? 'triangle' : 'sine';
-                osc.frequency.setValueAtTime(type === 'unlock' ? 320 : 520, now);
-                osc.frequency.setValueAtTime(type === 'unlock' ? 640 : 780, now + 0.08);
-                gain.gain.setValueAtTime(0.25, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
-                osc.start(now); osc.stop(now + 0.2);
-            }
+            osc.type = type === 'unlock' ? 'triangle' : 'sawtooth';
+            osc.frequency.setValueAtTime(type === 'unlock' ? 420 : 160, now);
+            osc.frequency.exponentialRampToValueAtTime(35, now + 0.16);
+            gain.gain.setValueAtTime(0.28, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+            osc.start(now); osc.stop(now + 0.16);
         } catch (e) {}
     }
 
     const CHAPTER_TIME_LIMIT = 231;
     let timeLeft = CHAPTER_TIME_LIMIT, lastSecondTick = 0;
-    let gameState = 'MENU', chIdx = 0, unlocked = 0, clues = [];
-    let map = [], enemies = [], parts = [], drops = [];
+    let gameState = 'MENU', chIdx = 0, unlocked = 0, clues = new Array();
+    let map = new Array(), enemies = new Array(), parts = new Array(), drops = new Array();
     let dmgFlash = 0, hitMarkerT = 0, shakeT = 0, toastMsg = '', toastTime = 0, sceneCb = null, tick = 0;
     let ambushDone = false, currentAmbush = null, sceneAnimTick = 0, typeTimer = null;
-    let dlgQueue = [], dlgTimer = 0, dlgIndex = 0;
+    let dlgQueue = new Array(), dlgTimer = 0, dlgIndex = 0;
     let hasKeycard = false, switchesTotal = 0, switchesActivated = 0, safeSolved = false, activeSafeCoords = null;
 
     const p = {
@@ -110,9 +92,10 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function hideScreens() {
         document.querySelectorAll('.overlay-screen').forEach(el => el.classList.add('hidden'));
-        ['mobile-controls', 'hud-top', 'dialogue-banner', 'safe-modal'].forEach(id => {
-            if ($(id)) $(id).classList.add('hidden');
-        });
+        if ($('mobile-controls')) $('mobile-controls').classList.add('hidden');
+        if ($('hud-top')) $('hud-top').classList.add('hidden');
+        if ($('dialogue-banner')) $('dialogue-banner').classList.add('hidden');
+        if ($('safe-modal')) $('safe-modal').classList.add('hidden');
     }
 
     function openMenu() {
@@ -153,39 +136,34 @@ window.addEventListener('DOMContentLoaded', () => {
             const bx = ((i * 65 - sceneAnimTick * 0.6) % (sw + 65) + (sw + 65)) % (sw + 65) - 65;
             sctx.fillRect(bx, sh - (40 + (i % 4) * 18), 52, 40 + (i % 4) * 18);
         }
-        const walkY = Math.abs(Math.sin(sceneAnimTick * 0.14)) * 4, dx = 95, dy = sh - 18 - walkY;
-        sctx.fillStyle = '#f5f5f5'; sctx.strokeStyle = '#000'; sctx.lineWidth = 2;
-        sctx.beginPath(); sctx.moveTo(dx - 14, dy); sctx.lineTo(dx - 8, dy - 42); sctx.lineTo(dx + 8, dy - 42); sctx.lineTo(dx + 16, dy); sctx.closePath(); sctx.fill(); sctx.stroke();
-        sctx.beginPath(); sctx.arc(dx, dy - 50, 8, 0, Math.PI * 2); sctx.fill(); sctx.stroke();
-        sctx.fillStyle = '#050505'; sctx.beginPath(); sctx.ellipse(dx + 2, dy - 55, 16, 3.5, -0.1, 0, Math.PI * 2); sctx.fill(); sctx.fillRect(dx - 8, dy - 64, 16, 9);
     }
 
     function showIntro() {
-        const c = CHAPTERS[chIdx];
+        const c = CHAPTERS.at(chIdx);
         if (c) showScene('ВСТУПИТЕЛЬНАЯ СЦЕНА • 3:51', c.title, c.introSpeaker, c.introText, 'НАЧАТЬ ОПЕРАЦИЮ', launch);
     }
 
     function createEnemy(e, initialCd) {
-        const baseCd = e.type === 'boss' ? 38 : (e.type === 'sniper' ? 68 : (e.type === 'bruiser' ? 62 : (e.type === 'enforcer' ? 46 : 54)));
+        const baseCd = e.type === 'boss' ? 38 : (e.type === 'sniper' ? 68 : (e.type === 'bruiser' ? 62 : 50));
         return {
             x: e.x, y: e.y, hp: e.hp, maxHp: e.hp, type: e.type || 'thug',
             alive: true, deadT: 0, bob: Math.random() * 6, cd: initialCd || baseCd,
             flash: 0, stun: 0, knockdown: 0, kvx: 0, kvy: 0, alert: false, talked: false,
-            strafeDir: Math.random() < 0.5 ? -1 : 1, strafeT: 30 + Math.floor(Math.random() * 40)
+            strafeDir: Math.random() < 0.5 ? -1 : 1, strafeT: 35
         };
     }
 
     function launch() {
         if (typeTimer) clearInterval(typeTimer);
-        const c = CHAPTERS[chIdx];
+        const c = CHAPTERS.at(chIdx);
         if (!c) return;
         map = c.rawMap.map(r => r.split('').map(ch => ch === 'A' ? 10 : Number(ch)));
         hasKeycard = false; safeSolved = false; activeSafeCoords = null; switchesTotal = 0; switchesActivated = 0;
-        for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) if (map[y][x] === 8) switchesTotal++;
+        map.forEach(row => row.forEach(cell => { if (cell === 8) switchesTotal++; }));
 
         p.x = c.start.x; p.y = c.start.y; p.dir = c.start.dir;
         p.stamina = 100; p.sprinting = false; p.shootT = 0; p.reloadT = 0; p.kickT = 0; p.kickCd = 0; p.punchT = 0; p.punchCd = 0;
-        parts = []; drops = []; ambushDone = false;
+        parts = new Array(); drops = new Array(); ambushDone = false;
 
         timeLeft = CHAPTER_TIME_LIMIT;
         lastSecondTick = performance.now();
@@ -193,14 +171,14 @@ window.addEventListener('DOMContentLoaded', () => {
 
         currentAmbush = (chIdx === 1) ? {
             tableX: 4.5, tableY: 4.5,
-            speaker: "КАРТОЧНАЯ МАФИЯ (КОРОЛЬ ТРЕФ):",
-            text: "«Смотрите, кто сел за наш столик! Ребята, продырявьте его!»",
-            enemies: [{ x: 6.8, y: 3.2, hp: 4, type: 'enforcer' }, { x: 7.2, y: 4.5, hp: 5, type: 'bruiser' }, { x: 6.8, y: 5.8, hp: 4, type: 'enforcer' }]
+            speaker: "КАРТОЧНАЯ МАФИЯ:",
+            text: "«Смотрите, кто сел за наш столик! Огонь!»",
+            enemies: new Array({ x: 6.8, y: 3.2, hp: 4, type: 'enforcer' }, { x: 7.2, y: 4.5, hp: 5, type: 'bruiser' })
         } : null;
 
         if (chIdx > 1) p.hasAK = true;
         enemies = c.enemies.map(e => createEnemy(e, 45));
-        dlgQueue = Array.isArray(c.dialogues) ? c.dialogues.slice() : [];
+        dlgQueue = Array.isArray(c.dialogues) ? c.dialogues.slice() : new Array();
         dlgIndex = 0; dlgTimer = 0;
 
         hideScreens();
@@ -208,15 +186,15 @@ window.addEventListener('DOMContentLoaded', () => {
         $('hud-top').classList.remove('hidden');
         gameState = 'PLAYING';
 
-        if (dlgQueue.length > 0) { showDialogue(dlgQueue[0].speaker, dlgQueue[0].text, 240); dlgIndex = 1; }
-        else toast(c.objectiveHint || 'Успей зачистить сектор и решить загадку за 3:51!');
+        if (dlgQueue.length > 0) { showDialogue(dlgQueue.at(0).speaker, dlgQueue.at(0).text, 240); dlgIndex = 1; }
+        else toast(c.objectiveHint || 'Успей зачистить сектор за 3:51!');
     }
 
     function openSafeModal(sx, sy) {
         activeSafeCoords = { x: sx, y: sy }; gameState = 'SAFE'; fireHold = false;
-        const c = CHAPTERS[chIdx];
-        if ($('safe-hint')) $('safe-hint').textContent = c.safeHint || 'Подсказка спрятана в улике на уровне.';
-        if ($('safe-input')) { $('safe-input').value = ''; setTimeout(() => $('safe-input').focus(), 50); }
+        const c = CHAPTERS.at(chIdx);
+        if ($('safe-hint')) $('safe-hint').textContent = (c && c.safeHint) || 'Подсказка в улике на уровне.';
+        if ($('safe-input')) $('safe-input').value = '';
         if ($('safe-modal')) $('safe-modal').classList.remove('hidden');
     }
 
@@ -227,22 +205,22 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     if ($('btn-safe-submit')) $('btn-safe-submit').onclick = () => {
-        const c = CHAPTERS[chIdx];
+        const c = CHAPTERS.at(chIdx);
         const code = ($('safe-input') ? $('safe-input').value.trim() : '');
-        if (code === String(c.safeCode || '1933')) {
+        if (code === String((c && c.safeCode) || '1933')) {
             safeSolved = true; playSound('unlock'); p.score += 750;
-            if (activeSafeCoords && map[activeSafeCoords.y]) map[activeSafeCoords.y][activeSafeCoords.x] = 0;
-            for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) if (map[y][x] === 10) map[y][x] = 0;
-            closeSafeModal(); toast('СЕЙФ ВЗЛОМАН! ГЕРМОДВЕРИ ОТКРЫТЫ! (+750)');
+            if (activeSafeCoords) map.at(activeSafeCoords.y).splice(activeSafeCoords.x, 1, 0);
+            map.forEach(row => { for (let x = 0; x < row.length; x++) if (row.at(x) === 10) row.splice(x, 1, 0); });
+            closeSafeModal(); toast('СЕЙФ ВЗЛОМАН! ДВЕРИ ОТКРЫТЫ! (+750)');
         } else {
             playSound('hit');
-            if ($('safe-hint')) $('safe-hint').textContent = 'НЕВЕРНЫЙ КОД! Проверьте кнопку УЛИКИ.';
+            if ($('safe-hint')) $('safe-hint').textContent = 'НЕВЕРНЫЙ КОД! Проверьте УЛИКИ.';
         }
     };
     if ($('btn-safe-cancel')) $('btn-safe-cancel').onclick = closeSafeModal;
 
     $('btn-new-game').onclick = () => {
-        chIdx = 0; unlocked = 0; clues = [];
+        chIdx = 0; unlocked = 0; clues = new Array();
         Object.assign(p, { hp: 100, stamina: 100, score: 0, hasAK: false, wpn: 'revolver', magR: 6, magAK: 30, ammo: 42 });
         save(); showIntro();
     };
@@ -250,7 +228,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const s = load(); if (!s) return $('btn-new-game').click();
         chIdx = Math.min(s.ch || 0, CHAPTERS.length - 1);
         unlocked = Math.min(Math.max(unlocked, s.unl || chIdx), CHAPTERS.length - 1);
-        clues = Array.isArray(s.cl) ? s.cl : [];
+        clues = Array.isArray(s.cl) ? s.cl : new Array();
         Object.assign(p, { hp: s.hp || 100, stamina: 100, score: s.sc || 0, hasAK: !!s.ak, ammo: s.am || 42 });
         showIntro();
     };
@@ -326,15 +304,14 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function switchWpn() {
-        const arsenal = p.hasAK ? ['revolver', 'bat', 'ak47'] : ['revolver', 'bat'];
-        p.wpn = arsenal[(arsenal.indexOf(p.wpn) + 1) % arsenal.length];
+        const arsenal = p.hasAK ? new Array('revolver', 'bat', 'ak47') : new Array('revolver', 'bat');
+        p.wpn = arsenal.at((arsenal.indexOf(p.wpn) + 1) % arsenal.length);
         playSound('reload');
-        toast({ revolver: 'Револьвер (Высокий урон)', bat: 'Бейсбольная бита (Сбивает с ног)', ak47: 'Автомат (Очередь)' }[p.wpn]);
+        toast(p.wpn === 'revolver' ? 'Револьвер' : (p.wpn === 'bat' ? 'Бейсбольная бита' : 'Автомат'));
     }
 
     function reload() {
-        if (p.wpn === 'bat') return toast('Бита не требует патронов!');
-        if (p.reloadT > 0) return;
+        if (p.wpn === 'bat' || p.reloadT > 0) return;
         const max = p.wpn === 'revolver' ? 6 : 30, cur = p.wpn === 'revolver' ? p.magR : p.magAK, need = max - cur;
         if (need <= 0 || p.ammo <= 0) return;
         const take = Math.min(need, p.ammo);
@@ -352,10 +329,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 while (a < -Math.PI) a += Math.PI * 2; while (a > Math.PI) a -= Math.PI * 2;
                 if (Math.abs(a) < angleLim) {
                     hitAny = true; e.flash = 7; e.alert = true;
-                    if (e.knockdown > 0) {
-                        finishedAny = true; p.score += 250;
-                        damageEnemy(e, e.type === 'boss' ? 4.5 : 999);
-                    } else {
+                    if (e.knockdown > 0) { finishedAny = true; p.score += 250; damageEnemy(e, e.type === 'boss' ? 4.5 : 999); }
+                    else {
                         const push = e.type === 'boss' ? 0.1 : 0.24;
                         e.kvx = Math.cos(p.dir) * push; e.kvy = Math.sin(p.dir) * push;
                         if (knockDur) { e.knockdown = e.type === 'boss' ? 60 : knockDur; e.stun = 0; }
@@ -365,10 +340,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 }
             }
         });
-        if (hitAny) {
-            hitMarkerT = 10; shakeT = 6; playSound(finishedAny ? 'finisher' : 'bat_hit');
-            if (finishedAny) toast('ДОБИВАНИЕ ' + label + '! (+250)');
-        }
+        if (hitAny) { hitMarkerT = 10; shakeT = 6; playSound(finishedAny ? 'finisher' : 'bat_hit'); if (finishedAny) toast('ДОБИВАНИЕ ' + label + '!'); }
     }
 
     function punch() { if (p.punchCd <= 0) { p.punchT = 16; p.punchCd = 34; playSound('punch'); meleeAttack(2.25, 0.75, 2.0, 150, 0, 'КУЛАКОМ'); } }
@@ -403,22 +375,25 @@ window.addEventListener('DOMContentLoaded', () => {
         if (hit) { hit.flash = 6; hit.alert = true; hitMarkerT = 8; playSound('hit'); damageEnemy(hit, dmg); }
     }
 
+    const getTile = (x, y) => (map.at(y) ? map.at(y).at(x) : undefined);
+    const setTile = (x, y, v) => { if (map.at(y)) map.at(y).splice(x, 1, v); };
     const isSolidTile = t => t === 1 || t === 6 || t === 10;
+
     function hasLOS(x1, y1, x2, y2) {
         const steps = Math.floor(Math.hypot(x2 - x1, y2 - y1) * 6);
         for (let i = 1; i < steps; i++) {
-            const tx = Math.floor(x1 + ((x2 - x1) * i) / steps), ty = Math.floor(y1 + ((y2 - y1) * i) / steps);
-            if (map[ty] && isSolidTile(map[ty][tx])) return false;
+            const t = getTile(Math.floor(x1 + ((x2 - x1) * i) / steps), Math.floor(y1 + ((y2 - y1) * i) / steps));
+            if (isSolidTile(t)) return false;
         }
         return true;
     }
-    const walk = (x, y) => map[y] && map[y][x] !== undefined && !isSolidTile(map[y][x]);
+    const walk = (x, y) => { const t = getTile(x, y); return t !== undefined && !isSolidTile(t); };
     const canMove = (nx, ny, r) => walk(Math.floor(nx - r), Math.floor(ny - r)) && walk(Math.floor(nx + r), Math.floor(ny - r)) && walk(Math.floor(nx - r), Math.floor(ny + r)) && walk(Math.floor(nx + r), Math.floor(ny + r));
 
     function triggerBarAmbush(amb) {
         ambushDone = true; fireHold = false; p.x = amb.tableX - 0.5; p.y = amb.tableY; p.dir = 0;
         amb.enemies.forEach(e => { const en = createEnemy(e, 32); en.alert = true; enemies.push(en); });
-        showScene('ЗАСАДА ЗА СТОЛИКОМ!', CHAPTERS[chIdx].title, amb.speaker, amb.text, 'ДОСТАТЬ АВТОМАТ ИЗ-ПОД СТОЛА!', () => {
+        showScene('ЗАСАДА ЗА СТОЛИКОМ!', CHAPTERS.at(chIdx).title, amb.speaker, amb.text, 'ДОСТАТЬ АВТОМАТ!', () => {
             p.hasAK = true; p.wpn = 'ak47'; p.magAK = 30; p.ammo += 60;
             hideScreens(); $('mobile-controls').classList.remove('hidden'); $('hud-top').classList.remove('hidden');
             gameState = 'PLAYING'; lastSecondTick = performance.now(); playSound('reload'); toast('АВТОМАТ В РУКАХ!');
@@ -436,7 +411,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (timeLeft <= 0) {
             timeLeft = 0; fireHold = false; stopMusic(); gameState = 'END'; hideScreens();
             $('end-title').textContent = 'ВРЕМЯ ВЫШЛО (3:51)!';
-            $('end-text').textContent = 'Музыка закончилась, а синдикат успел уйти с золотом!';
+            $('end-text').textContent = 'Музыка закончилась! Попробуйте пройти главу быстрее.';
             $('btn-retry').classList.remove('hidden'); $('screen-end').classList.remove('hidden');
             return;
         }
@@ -462,43 +437,44 @@ window.addEventListener('DOMContentLoaded', () => {
             p.bob += p.sprinting ? 0.34 : 0.22;
         } else p.bob += 0.05;
 
-        const dirs = [[1,0],[-1,0],[0,1],[0,-1]], pxC = Math.floor(p.x), pyC = Math.floor(p.y);
-        for (let i = 0; i < dirs.length; i++) {
-            const nx = pxC + dirs[i][0], ny = pyC + dirs[i][1];
-            if (!map[ny] || map[ny][nx] === undefined) continue;
-            const tile = map[ny][nx];
+        const pxC = Math.floor(p.x), pyC = Math.floor(p.y);
+        const offsets = new Array({x:1,y:0}, {x:-1,y:0}, {x:0,y:1}, {x:0,y:-1});
+        for (let i = 0; i < offsets.length; i++) {
+            const nx = pxC + offsets.at(i).x, ny = pyC + offsets.at(i).y;
+            const tile = getTile(nx, ny);
             if (tile === 6) {
-                if (hasKeycard) { map[ny][nx] = 0; playSound('unlock'); toast('РЕШЁТКА ОТКРЫТА КЛЮЧ-КАРТОЙ!'); }
-                else if (toastTime <= 0) toast('ЗАПЕРТО! Найдите Ключ-карту на уровне.');
-            } else if (tile === 10 && toastTime <= 0) toast('ГЕРМОДВЕРЬ ЗАБЛОКИРОВАНА! Найдите рычаг или сейф.');
+                if (hasKeycard) { setTile(nx, ny, 0); playSound('unlock'); toast('РЕШЁТКА ОТКРЫТА!'); }
+                else if (toastTime <= 0) toast('ЗАПЕРТО! Найдите Ключ-карту.');
+            } else if (tile === 10 && toastTime <= 0) toast('ГЕРМОДВЕРЬ ЗАБЛОКИРОВАНА!');
             else if (tile === 9 && !safeSolved && Math.hypot(p.x - (nx + 0.5), p.y - (ny + 0.5)) < 1.15) { openSafeModal(nx, ny); return; }
         }
 
-        const cx = Math.floor(p.x), cy = Math.floor(p.y), cell = (map[cy] && map[cy][cx]) || 0;
-        if (cell === 3) { p.hp = Math.min(100, p.hp + 45); map[cy][cx] = 0; playSound('pickup'); toast('Аптечка (+45% HP)'); }
-        else if (cell === 4) { p.ammo += 30; map[cy][cx] = 0; playSound('pickup'); toast('Патроны (+30)'); }
+        const cell = getTile(pxC, pyC) || 0;
+        if (cell === 3) { p.hp = Math.min(100, p.hp + 45); setTile(pxC, pyC, 0); playSound('pickup'); toast('Аптечка (+45% HP)'); }
+        else if (cell === 4) { p.ammo += 30; setTile(pxC, pyC, 0); playSound('pickup'); toast('Патроны (+30)'); }
         else if (cell === 5) {
-            const cl = CHAPTERS[chIdx].clueText;
+            const cl = CHAPTERS.at(chIdx).clueText;
             if (clues.indexOf(cl) === -1) clues.push(cl);
-            p.score += 500; map[cy][cx] = 0; playSound('pickup'); toast('Найдена улика! (+500)');
+            p.score += 500; setTile(pxC, pyC, 0); playSound('pickup'); toast('Найдена улика! (+500)');
         }
-        else if (cell === 7) { hasKeycard = true; map[cy][cx] = 0; p.score += 300; playSound('unlock'); toast('ПОДОБРАНА КЛЮЧ-КАРТА!'); }
+        else if (cell === 7) { hasKeycard = true; setTile(pxC, pyC, 0); p.score += 300; playSound('unlock'); toast('ПОДОБРАНА КЛЮЧ-КАРТА!'); }
         else if (cell === 8) {
-            map[cy][cx] = 0; switchesActivated++; p.score += 250; playSound('unlock');
+            setTile(pxC, pyC, 0); switchesActivated++; p.score += 250; playSound('unlock');
             if (switchesActivated >= switchesTotal) {
-                for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) if (map[y][x] === 10) map[y][x] = 0;
-                toast('ВСЕ РУБИЛЬНИКИ ВКЛЮЧЕНЫ! ГЕРМОДВЕРЬ ОТКРЫТА!');
-            } else toast('РУБИЛЬНИК ПЕРЕКЛЮЧЁН (' + switchesActivated + '/' + switchesTotal + ')');
+                for (let y = 0; y < map.length; y++) for (let x = 0; x < map.at(y).length; x++) if (getTile(x, y) === 10) setTile(x, y, 0);
+                toast('ГЕРМОДВЕРЬ ОТКРЫТА!');
+            } else toast('РУБИЛЬНИК (' + switchesActivated + '/' + switchesTotal + ')');
         }
         else if (cell === 2) {
             const aliveCount = enemies.filter(e => e.alive).length;
-            if (aliveCount > 0) { if (toastTime <= 0) toast('ВЫХОД ЗАБЛОКИРОВАН! Осталось врагов: ' + aliveCount); }
-            else { map[cy][cx] = 0; playSound('pickup'); exitChapter(); return; }
+            if (aliveCount > 0) { if (toastTime <= 0) toast('ВЫХОД ЗАБЛОКИРОВАН! Врагов: ' + aliveCount); }
+            else { setTile(pxC, pyC, 0); playSound('pickup'); exitChapter(); return; }
         }
 
         for (let i = drops.length - 1; i >= 0; i--) {
-            if (Math.hypot(p.x - drops[i].x, p.y - drops[i].y) < 0.65) {
-                if (drops[i].type === 'ammo') { p.ammo += 12; toast('Патроны (+12)'); }
+            const dr = drops.at(i);
+            if (Math.hypot(p.x - dr.x, p.y - dr.y) < 0.65) {
+                if (dr.type === 'ammo') { p.ammo += 12; toast('Патроны (+12)'); }
                 else { p.hp = Math.min(100, p.hp + 15); toast('Бинты (+15% HP)'); }
                 playSound('pickup'); drops.splice(i, 1);
             }
@@ -507,7 +483,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (p.shootT > 0) p.shootT--; if (p.reloadT > 0) p.reloadT--; if (p.kickT > 0) p.kickT--; if (p.kickCd > 0) p.kickCd--;
         if (p.punchT > 0) p.punchT--; if (p.punchCd > 0) p.punchCd--; if (dmgFlash > 0) dmgFlash--; if (hitMarkerT > 0) hitMarkerT--;
         if (shakeT > 0) shakeT--; if (toastTime > 0) toastTime--;
-        for (let i = parts.length - 1; i >= 0; i--) { parts[i].x += parts[i].vx; parts[i].y += parts[i].vy; if (--parts[i].life <= 0) parts.splice(i, 1); }
+        for (let i = parts.length - 1; i >= 0; i--) { const pt = parts.at(i); pt.x += pt.vx; pt.y += pt.vy; if (--pt.life <= 0) parts.splice(i, 1); }
 
         enemies.forEach(e => {
             if (!e.alive) { if (e.deadT > 0) e.deadT--; return; }
@@ -525,26 +501,21 @@ window.addEventListener('DOMContentLoaded', () => {
             if (sees) {
                 e.alert = true;
                 if (!e.talked && dlgIndex < dlgQueue.length && dlgTimer <= 0) {
-                    e.talked = true; showDialogue(dlgQueue[dlgIndex].speaker, dlgQueue[dlgIndex].text, 210); dlgIndex++;
+                    e.talked = true; showDialogue(dlgQueue.at(dlgIndex).speaker, dlgQueue.at(dlgIndex).text, 210); dlgIndex++;
                 }
             }
             if (e.alert && d < 13) {
-                const spd = e.type === 'boss' ? 0.032 : (e.type === 'bruiser' ? 0.029 : (e.type === 'enforcer' ? 0.026 : (e.type === 'sniper' ? 0.014 : 0.022)));
+                const spd = e.type === 'boss' ? 0.032 : (e.type === 'bruiser' ? 0.029 : 0.024);
                 let vx = 0, vy = 0;
-                const stopDist = e.type === 'bruiser' ? 1.5 : (e.type === 'sniper' ? 5.5 : 3.2);
-                if (!sees || d > stopDist) { vx += (dx / d) * spd; vy += (dy / d) * spd; }
-                if (sees && d <= 6.5 && e.type !== 'sniper') {
-                    if (--e.strafeT <= 0) { e.strafeDir *= -1; e.strafeT = 25 + Math.floor(Math.random() * 40); }
-                    vx += (-dy / d) * spd * 0.75 * e.strafeDir; vy += (dx / d) * spd * 0.75 * e.strafeDir;
-                }
+                if (!sees || d > 3.0) { vx += (dx / d) * spd; vy += (dy / d) * spd; }
                 if (canMove(e.x + vx, e.y, 0.25)) e.x += vx;
                 if (canMove(e.x, e.y + vy, 0.25)) e.y += vy;
 
                 if (sees && --e.cd <= 0) {
-                    e.cd = e.type === 'boss' ? 36 : (e.type === 'sniper' ? 64 : (e.type === 'bruiser' ? 52 : (e.type === 'enforcer' ? 46 : 56)));
+                    e.cd = e.type === 'boss' ? 36 : 52;
                     playSound('enemy_shoot');
-                    if (Math.random() < Math.max(0.40, (e.type === 'sniper' ? 0.94 : 0.88) - d * 0.042)) {
-                        p.hp -= e.type === 'boss' ? 20 : (e.type === 'sniper' ? 18 : (e.type === 'bruiser' ? 16 : (e.type === 'enforcer' ? 14 : 12)));
+                    if (Math.random() < Math.max(0.40, 0.88 - d * 0.042)) {
+                        p.hp -= e.type === 'boss' ? 20 : 14;
                         dmgFlash = 12; shakeT = 6; playSound('hit');
                         if (p.hp <= 0) {
                             fireHold = false; stopMusic(); gameState = 'END'; hideScreens();
@@ -568,7 +539,7 @@ window.addEventListener('DOMContentLoaded', () => {
     function exitChapter() {
         fireHold = false; stopMusic();
         const bonus = Math.round(timeLeft * 5); p.score += bonus;
-        const fin = CHAPTERS[chIdx], next = chIdx + 1;
+        const fin = CHAPTERS.at(chIdx), next = chIdx + 1;
         if (next >= CHAPTERS.length) {
             showScene('ФИНАЛ • БОНУС +' + bonus, fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ ДЕЛО', () => {
                 gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_15ch_v1');
@@ -588,17 +559,6 @@ window.addEventListener('DOMContentLoaded', () => {
         if (type === 'bar_table' || type === 'table') {
             ctx.fillStyle = '#f5f5f5'; ctx.strokeStyle = '#050505';
             ctx.beginPath(); ctx.ellipse(0, s * 0.34, s * 0.85, s * 0.28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            if (type === 'bar_table' && !ambushDone) {
-                ctx.fillStyle = '#050505'; ctx.fillRect(-s * 0.95, -s * 0.48, s * 1.9, s * 0.36);
-                ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.max(10, Math.floor(s * 0.25)) + 'px Courier New';
-                ctx.textAlign = 'center'; ctx.fillText('СЕСТЬ ЗА СТОЛ', 0, -s * 0.24);
-            }
-        } else if (type === 'lamp') {
-            ctx.fillStyle = '#050505'; ctx.fillRect(-s * 0.06, -s * 0.8, s * 0.12, s * 1.8);
-            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -s * 0.8, s * 0.24, 0, Math.PI * 2); ctx.fill();
-        } else if (type === 'gold_pile') {
-            ctx.fillStyle = '#fff'; ctx.strokeStyle = '#050505';
-            ctx.fillRect(-s * 0.5, s * 0.2, s, s * 0.4); ctx.strokeRect(-s * 0.5, s * 0.2, s, s * 0.4);
         } else {
             ctx.fillRect(-s * 0.6, s * 0.15, s * 1.2, s * 0.85); ctx.strokeRect(-s * 0.6, s * 0.15, s * 1.2, s * 0.85);
         }
@@ -623,12 +583,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function render() {
         if (gameState !== 'PLAYING' && gameState !== 'SAFE') return;
-        const ch = CHAPTERS[chIdx], zBuf = new Array(W);
+        const ch = CHAPTERS.at(chIdx), zBuf = new Array(W);
         const isStreet = (ch.wallStyle === 'alley' || ch.wallStyle === 'docks' || ch.wallStyle === 'airship');
 
         ctx.save();
         if (shakeT > 0) ctx.translate((Math.random() - 0.5) * shakeT * 1.4, (Math.random() - 0.5) * shakeT * 1.4);
-
         ctx.fillStyle = isStreet ? '#060606' : (ch.ceilColor || '#141414'); ctx.fillRect(0, 0, W, H / 2);
         ctx.fillStyle = ch.floorColor || '#262626'; ctx.fillRect(0, H / 2, W, H / 2);
 
@@ -638,16 +597,17 @@ window.addEventListener('DOMContentLoaded', () => {
             let d = 0, hit = false, hitTile = 1, texX = 0, variant = 0, cKey = '';
             while (!hit && d < 18) {
                 d += 0.035; const tx = Math.floor(p.x + ex * d), ty = Math.floor(p.y + ey * d);
-                if (!map[ty] || map[ty][tx] === undefined) { hit = true; d = 18; }
-                else if (isSolidTile(map[ty][tx]) || map[ty][tx] === 9) {
-                    hit = true; hitTile = map[ty][tx];
+                const tVal = getTile(tx, ty);
+                if (tVal === undefined) { hit = true; d = 18; }
+                else if (isSolidTile(tVal) || tVal === 9) {
+                    hit = true; hitTile = tVal;
                     const hx = p.x + ex * d, hy = p.y + ey * d;
                     variant = (tx + ty) % 3 === 0 ? 1 : 0;
                     const wallW = (Art && Art.getWallTex) ? Art.getWallTex(ch.wallStyle, variant).width : 128;
                     texX = Math.floor(((hx + hy) % 1) * wallW); cKey = tx + '_' + ty;
                 }
             }
-            const cd = d * Math.cos(ra - p.dir); zBuf[x] = cd;
+            const cd = d * Math.cos(ra - p.dir); zBuf.splice(x, 1, cd);
             const baseWh = H / cd, floorY = (H + baseWh) / 2, wh = isStreet ? baseWh * 2.35 : baseWh, ceil = floorY - wh;
 
             if (hitTile === 6) {
@@ -667,14 +627,13 @@ window.addEventListener('DOMContentLoaded', () => {
             prevKey = cKey;
         }
 
-        const sp = [];
+        const sp = new Array();
         enemies.forEach(e => { if (e.alive || e.deadT > 0) sp.push({ t: 'e', o: e, x: e.x, y: e.y }); });
-        const propsList = ch.props ? ch.props.slice() : [];
-        if (currentAmbush && !propsList.some(pr => pr.type === 'bar_table')) propsList.push({ x: currentAmbush.tableX, y: currentAmbush.tableY, type: 'bar_table' });
+        const propsList = ch.props ? ch.props.slice() : new Array();
         propsList.forEach(pr => sp.push({ t: 'p', pt: pr.type, x: pr.x, y: pr.y }));
         drops.forEach(dr => sp.push({ t: 'i', it: dr.type, x: dr.x, y: dr.y }));
-        for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) {
-            const v = map[y][x]; if ((v >= 2 && v <= 5) || v === 7 || v === 8) sp.push({ t: 'i', it: v, x: x + 0.5, y: y + 0.5 });
+        for (let y = 0; y < map.length; y++) for (let x = 0; x < map.at(y).length; x++) {
+            const v = getTile(x, y); if ((v >= 2 && v <= 5) || v === 7 || v === 8) sp.push({ t: 'i', it: v, x: x + 0.5, y: y + 0.5 });
         }
         sp.forEach(s => s.d = Math.hypot(s.x - p.x, s.y - p.y));
         sp.sort((a, b) => b.d - a.d);
@@ -684,7 +643,7 @@ window.addEventListener('DOMContentLoaded', () => {
             while (a < -Math.PI) a += Math.PI * 2; while (a > Math.PI) a -= Math.PI * 2;
             if (Math.abs(a) < p.fov * 0.75) {
                 const sx = (0.5 + a / p.fov) * W, col = Math.floor(sx);
-                if (col >= 0 && col < W && zBuf[col] > s.d) {
+                if (col >= 0 && col < W && zBuf.at(col) > s.d) {
                     if (s.t === 'e' && Art && Art.drawCardEnemy) Art.drawCardEnemy(ctx, sx, H / 2, H / s.d, s.o);
                     else if (s.t === 'p') drawProp(sx, H / 2, H / s.d, s.pt);
                     else drawItem(sx, H / 2, H / s.d, s.it);
@@ -697,11 +656,6 @@ window.addEventListener('DOMContentLoaded', () => {
         ctx.moveTo(W / 2 - 10, H / 2); ctx.lineTo(W / 2 - 4, H / 2); ctx.moveTo(W / 2 + 4, H / 2); ctx.lineTo(W / 2 + 10, H / 2);
         ctx.moveTo(W / 2, H / 2 - 10); ctx.lineTo(W / 2, H / 2 - 4); ctx.moveTo(W / 2, H / 2 + 4); ctx.lineTo(W / 2, H / 2 + 10); ctx.stroke();
 
-        if (hitMarkerT > 0) {
-            ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath();
-            ctx.moveTo(W / 2 - 12, H / 2 - 12); ctx.lineTo(W / 2 - 5, H / 2 - 5); ctx.moveTo(W / 2 + 12, H / 2 - 12); ctx.lineTo(W / 2 + 5, H / 2 - 5);
-            ctx.moveTo(W / 2 - 12, H / 2 + 12); ctx.lineTo(W / 2 - 5, H / 2 + 5); ctx.moveTo(W / 2 + 12, H / 2 + 12); ctx.lineTo(W / 2 + 5, H / 2 + 5); ctx.stroke();
-        }
         if (Art && Art.drawHeroHands) Art.drawHeroHands(ctx, W, H, p);
 
         if (toastTime > 0) {
