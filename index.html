@@ -3,142 +3,134 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>РАЗБОЙ — Дело №1933</title>
+    <title>РАЗБОЙ — Нуар-шутер 1933</title>
     <link rel="stylesheet" href="style.css?v=50">
 </head>
 <body>
-    <canvas id="gameCanvas"></canvas>
+<div id="game-wrapper">
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+    <div id="vignette"></div>
 
-    <!-- АУДИОТРЕК ГЛАВЫ (3:51) -->
-    <audio id="bgm" src="music.mp3" preload="auto"></audio>
+    <div id="hud-top" class="hidden">
+        <div class="hud-badge" id="hud-chapter">ГЛАВА 1/15 • 3:51</div>
+        <div class="hud-badge" id="hud-hp">HP: 100%</div>
+        <div class="hud-badge" id="hud-stam">ВРАГИ: 0</div>
+        <div class="hud-badge" id="hud-weapon">РЕВОЛЬВЕР: 6/30</div>
+        <div class="hud-badge" id="hud-score">СЧЕТ: 0</div>
+        <button type="button" class="hud-btn" id="btn-journal">УЛИКИ</button>
+        <button type="button" class="hud-btn" id="btn-menu">МЕНЮ</button>
+    </div>
 
-    <!-- СТАРТОВЫЙ ЭКРАН -->
-    <div id="titleScreen" class="overlay-screen">
-        <div class="film-frame">
-            <div class="studio-badge">★ ПЕРВЫЙ СИНДИКАТ ФИЛЬМ ПРЕДСТАВЛЯЕТ ★</div>
-            <h1 class="main-title">РАЗБОЙ</h1>
-            <div class="subtitle">ДЕЛО №1933 • 15 ГЛАВ НА ВРЕМЯ (03:51)</div>
+    <div id="dialogue-banner" class="hidden" style="position:absolute; bottom:115px; left:50%; transform:translateX(-50%); width:88%; max-width:620px; background:rgba(8,8,8,0.92); border:2px solid #f2f2f2; padding:10px 14px; z-index:20; pointer-events:none; box-shadow:4px 4px 0 #000;">
+        <div id="dlg-speaker" style="font-size:11px; color:#aaa; font-weight:bold; letter-spacing:1.5px; margin-bottom:4px;">РАЗБОЙНИК:</div>
+        <div id="dlg-text" style="font-size:13px; color:#fff; line-height:1.35;">«Стой, где стоишь, ищейка!»</div>
+    </div>
 
-            <div class="controls-legend">
-                <div><b>ПК:</b> WASD — Ходьба | Мышь — Огонь | R — Перезарядка | F — Кулак | V — Пинок | E — Действие | Tab — Архив</div>
-                <div><b>Телефон:</b> Джойстик слева • Обзор по экрану • Кнопки справа</div>
-            </div>
-
-            <div class="menu-buttons">
-                <button id="btnStart" class="noir-btn primary">► НАЧАТЬ ДЕЛО (ГЛАВА I)</button>
-                <button id="btnContinue" class="noir-btn" style="display:none;">► ПРОДОЛЖИТЬ</button>
-                <button id="btnChapters" class="noir-btn">☰ ВЫБОР ГЛАВЫ (1–15)</button>
-            </div>
+    <div id="mobile-controls" class="hidden">
+        <div id="left-touch-zone"><div id="joystick-base"><div id="joystick-knob"></div></div></div>
+        <div id="right-look-zone"></div>
+        <div id="action-buttons">
+            <button type="button" id="btn-sprint" class="mob-btn small">БЕГ</button>
+            <button type="button" id="btn-punch" class="mob-btn small">КУЛАК</button>
+            <button type="button" id="btn-kick" class="mob-btn small">ПИНОК</button>
+            <button type="button" id="btn-reload" class="mob-btn small">ПЕРЕЗ.</button>
+            <button type="button" id="btn-switch" class="mob-btn small">ОРУЖ.</button>
+            <button type="button" id="btn-shoot" class="mob-btn big">ОГОНЬ</button>
         </div>
     </div>
 
-    <!-- ВЫБОР ГЛАВ -->
-    <div id="chapterScreen" class="overlay-screen" style="display:none;">
-        <div class="film-frame wide">
-            <h2>АРХИВ РАССЛЕДОВАНИЯ (15 ГЛАВ)</h2>
-            <div id="chapterGrid" class="chapter-grid"></div>
-            <button id="btnCloseChapters" class="noir-btn">◄ НАЗАД</button>
-        </div>
-    </div>
+    <div id="screen-menu" class="overlay-screen">
+        <div class="film-strip left"></div>
+        <div class="film-strip right"></div>
+        <div class="film-grain"></div>
 
-    <!-- ИНТРО ГЛАВЫ -->
-    <div id="introScreen" class="overlay-screen" style="display:none;">
-        <div class="film-frame">
-            <div id="introChapter" class="chapter-tag">ГЛАВА I</div>
-            <h2 id="introTitle">ПЕРЕУЛОК ИСТ-САЙДА</h2>
-            <div class="typewriter-box">
-                <p id="introStory"></p>
-            </div>
-            <div id="introObjective" class="objective-banner"></div>
-            <button id="btnPlayChapter" class="noir-btn primary">► ЗАПУСТИТЬ ПЛЁНКУ (03:51)</button>
-        </div>
-    </div>
-
-    <!-- ЭКРАН ЗАВЕРШЕНИЯ / ТАЙМ-АУТА -->
-    <div id="endScreen" class="overlay-screen" style="display:none;">
-        <div class="film-frame">
-            <div id="endTag" class="chapter-tag">ДЕЛО ЗАКРЫТО</div>
-            <h2 id="endTitle">ГЛАВА ПРОЙДЕНА</h2>
-            <p id="endText"></p>
-            <div id="clueCard" class="clue-card"></div>
-            <div class="menu-buttons">
-                <button id="btnNextChapter" class="noir-btn primary">► СЛЕДУЮЩАЯ ГЛАВА</button>
-                <button id="btnRetry" class="noir-btn">↻ ПЕРЕИГРАТЬ ГЛАВУ</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- БЛОКНОТ УЛИК -->
-    <div id="notebookScreen" class="overlay-screen" style="display:none;">
-        <div class="film-frame wide">
-            <h2>БЛОКНОТ ДЕТЕКТИВА — УЛИКИ</h2>
-            <div id="cluesList" class="clues-list"></div>
-            <button id="btnCloseNotebook" class="noir-btn">◄ ВЕРНУТЬСЯ В БОЙ</button>
-        </div>
-    </div>
-
-    <!-- ОКНО ВЗЛОМА СЕЙФА -->
-    <div id="safeScreen" class="overlay-screen" style="display:none;">
-        <div class="film-frame">
-            <div class="chapter-tag">БРОНИРОВАННЫЙ СЕЙФ</div>
-            <h2>ВВЕДИТЕ 4-ЗНАЧНЫЙ ШИФР</h2>
-            <p id="safeHint" style="font-size:14px; color:#ccc; margin-bottom:10px;"></p>
-            <div id="safeDisplay" style="font-size:32px; letter-spacing:8px; border:2px solid #fff; padding:8px 16px; margin:10px auto; width:180px; background:#000;">_ _ _ _</div>
-            <div id="safeKeypad" style="display:grid; grid-template-columns:repeat(3,64px); gap:8px; justify-content:center; margin:12px 0;"></div>
-            <button id="btnCloseSafe" class="noir-btn">◄ ОТМЕНА</button>
-        </div>
-    </div>
-
-    <!-- ИГРОВОЙ HUD -->
-    <div id="hud" style="display:none;">
-        <div class="hud-top">
-            <div class="hud-box">
-                <span id="hudChapter">ГЛАВА I</span>
-                <span id="hudLocation" class="dim">ПЕРЕУЛОК</span>
-            </div>
-            <div class="hud-box timer-box">
-                <span id="hudTimer">03:51</span>
-                <span id="hudGoal" class="dim">ЗАДАЧА</span>
-            </div>
-            <div class="hud-box">
-                <span id="hudEnemies">ВРАГИ: 0</span>
-                <button id="btnHudMenu" class="mini-btn">☰</button>
-            </div>
-        </div>
-
-        <div id="puzzleBanner" class="puzzle-banner" style="display:none;"></div>
-        <div id="promptToast" class="toast" style="display:none;"></div>
-        <div class="crosshair">+</div>
-
-        <div class="hud-bottom">
-            <div class="stat-pill">ЗДОРОВЬЕ: <b id="hudHp">100</b></div>
-            <div class="stat-pill">КЛЮЧИ: <b id="hudKeys">0</b></div>
-            <div class="stat-pill" id="hudWeaponBox">
-                <span id="hudWeapon">РЕВОЛЬВЕР</span>: <b id="hudAmmo">6 / ∞</b>
-            </div>
-        </div>
-
-        <!-- СЕНСОРНОЕ УПРАВЛЕНИЕ -->
-        <div id="touchControls">
-            <div id="joyZone"><div id="joyStick"></div></div>
-            <div class="touch-actions">
-                <button id="tAction" class="t-btn action-btn" style="display:none;">[E] ДЕЙСТВИЕ</button>
-                <button id="tFire" class="t-btn fire-btn">ОГОНЬ</button>
-                <div class="t-row">
-                    <button id="tPunch" class="t-btn">КУЛАК</button>
-                    <button id="tKick" class="t-btn">ПИНОК</button>
-                    <button id="tWpn" class="t-btn">СТВОЛ</button>
-                </div>
-                <div class="t-row">
-                    <button id="tReload" class="t-btn">ЗАРЯД</button>
-                    <button id="tSprint" class="t-btn">БЕГ</button>
+        <div class="film-border menu-layout">
+            <div class="noir-emblem" aria-hidden="true">
+                <div class="ace-card">
+                    <span class="ace-corner top">A♠</span>
+                    <div class="ace-center">♠</div>
+                    <span class="ace-corner bottom">A♠</span>
                 </div>
             </div>
+
+            <div class="tag-text">«ЧЕРНО-БЕЛАЯ КИНОХРОНИКА» ПРЕДСТАВЛЯЕТ</div>
+            <h1 class="noir-title">РАЗБОЙ</h1>
+            <div class="sub-text">ДЕЛО №1933 • СИНДИКАТ «ЧЕРНЫЙ ТУЗ» • 15 ГЛАВ ПО 3:51</div>
+
+            <div class="menu-buttons noir-menu-list">
+                <button type="button" class="btn noir-btn" id="btn-new-game"><span class="suit">♠</span> НОВАЯ ИГРА</button>
+                <button type="button" class="btn noir-btn" id="btn-continue" disabled><span class="suit">♣</span> ПРОДОЛЖИТЬ ДЕЛО</button>
+                <button type="button" class="btn noir-btn" id="btn-chapters"><span class="suit">♦</span> АРХИВ ГЛАВ (15)</button>
+                <button type="button" class="btn noir-btn" id="btn-sound"><span class="suit">♥</span> ЗВУК: ВКЛ</button>
+            </div>
+
+            <div class="archive-stamp" id="save-status">АРХИВ ПУСТ • 15 ГЛАВ ПО 3:51</div>
         </div>
     </div>
 
-    <script src="data.js?v=50"></script>
-    <script src="art.js?v=50"></script>
-    <script src="game.js?v=50"></script>
+    <div id="screen-chapters" class="overlay-screen hidden">
+        <div class="film-border">
+            <h2>АРХИВ ДЕЛА (ВЫБОР ГЛАВЫ)</h2>
+            <div id="chapters-list" class="chapters-grid"></div>
+            <div class="menu-buttons">
+                <button type="button" class="btn" id="btn-unlock-all">ОТКРЫТЬ ВСЕ 15</button>
+                <button type="button" class="btn" id="btn-back-menu">НАЗАД</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-journal" class="overlay-screen hidden">
+        <div class="film-border">
+            <h2>БЛОКНОТ ДЕТЕКТИВА</h2>
+            <div id="clues-list" class="story-box"></div>
+            <button type="button" class="btn" id="btn-close-journal">ВЕРНУТЬСЯ</button>
+        </div>
+    </div>
+
+    <div id="safe-modal" class="overlay-screen hidden" style="background:rgba(0,0,0,0.9); z-index:45;">
+        <div class="film-border" style="max-width:440px; height:auto; padding:22px;">
+            <h2>КОДОВЫЙ СЕЙФ СИНДИКАТА</h2>
+            <div id="safe-hint" class="story-box" style="max-height:none; width:100%; font-size:13px;">Подсказка спрятана в улике на уровне.</div>
+            <input type="text" id="safe-input" maxlength="6" placeholder="КОД" style="width:180px; padding:10px; font-size:20px; font-weight:bold; text-align:center; font-family:inherit; background:#111; color:#fff; border:2px solid #fff; margin-bottom:14px; letter-spacing:4px;">
+            <div class="menu-buttons">
+                <button type="button" class="btn" id="btn-safe-submit">ОТКРЫТЬ</button>
+                <button type="button" class="btn" id="btn-safe-cancel">ОТМЕНА</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-scene" class="overlay-screen hidden">
+        <div class="film-strip left"></div>
+        <div class="film-strip right"></div>
+        <div class="film-border">
+            <div id="scene-tag" class="tag-text">СЦЕНА</div>
+            <h2 id="scene-title">ГЛАВА I</h2>
+            <canvas id="sceneCanvas" width="460" height="125" style="border:2px solid #dcdcdc; background:#0b0b0b; margin-bottom:10px; max-width:100%;"></canvas>
+            <div class="story-box" id="scene-content" style="min-height:95px; width:100%;"></div>
+            <button type="button" class="btn" id="btn-scene-next">ПРОДОЛЖИТЬ</button>
+        </div>
+    </div>
+
+    <div id="screen-end" class="overlay-screen hidden">
+        <div class="film-border">
+            <h2 id="end-title">КОНЕЦ ПЛЕНКИ</h2>
+            <div class="story-box" id="end-text"></div>
+            <div class="menu-buttons">
+                <button type="button" class="btn" id="btn-retry">ПЕРЕИГРАТЬ</button>
+                <button type="button" class="btn" id="btn-end-menu">В МЕНЮ</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.onerror = function(msg, url, line) {
+    var st = document.getElementById('save-status');
+    if (st) st.textContent = 'ОШИБКА: ' + msg + ' (стр. ' + line + ')';
+};
+</script>
+<script src="data.js?v=50"></script>
+<script src="art.js?v=50"></script>
+<script src="game.js?v=50"></script>
 </body>
 </html>
