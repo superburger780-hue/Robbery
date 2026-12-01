@@ -95,7 +95,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if ($('mobile-controls')) $('mobile-controls').classList.add('hidden');
         if ($('hud-top')) $('hud-top').classList.add('hidden');
         if ($('dialogue-banner')) $('dialogue-banner').classList.add('hidden');
-        if ($('safe-modal')) $('safe-modal').classList.add('hidden');
+        if ($('safe-modal')) { $('safe-modal').classList.add('hidden'); $('safe-modal').style.display = 'none'; }
     }
 
     function openMenu() {
@@ -195,12 +195,12 @@ window.addEventListener('DOMContentLoaded', () => {
         const c = CHAPTERS.at(chIdx);
         if ($('safe-hint')) $('safe-hint').textContent = (c && c.safeHint) || 'Подсказка в улике на уровне.';
         if ($('safe-input')) $('safe-input').value = '';
-        if ($('safe-modal')) $('safe-modal').classList.remove('hidden');
+        if ($('safe-modal')) { $('safe-modal').classList.remove('hidden'); $('safe-modal').style.display = 'flex'; }
     }
 
     function closeSafeModal() {
         activeSafeCoords = null;
-        if ($('safe-modal')) $('safe-modal').classList.add('hidden');
+        if ($('safe-modal')) { $('safe-modal').classList.add('hidden'); $('safe-modal').style.display = 'none'; }
         gameState = 'PLAYING'; lastSecondTick = performance.now();
     }
 
