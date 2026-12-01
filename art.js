@@ -270,7 +270,7 @@ window.GameArt = (function () {
     }
 
     // =========================================================================
-    // 2. ЗАГРУЗЧИК СПРАЙТОВ ОРУЖИЯ И РУК С АВТО-ХРОМАКЕЕМ (ЗЕЛЁНЫЙ ФОН -> ПРОЗРАЧНОСТЬ)
+    // 2. ЗАГРУЗЧИК СПРАЙТОВ ОРУЖИЯ И РУК С АВТО-ХРОМАКЕЕМ
     // =========================================================================
     const SPRITES = {};
     const SPRITE_FILES = {
@@ -292,13 +292,11 @@ window.GameArt = (function () {
         const d = id.data;
         for (let i = 0; i < d.length; i += 4) {
             const r = d[i], gr = d[i + 1], b = d[i + 2];
-            // Вычисляем "зелёность" пикселя относительно красного и синего
             const greenness = gr - Math.max(r, b);
             if (gr > 85 && greenness > 26) {
                 if (greenness > 58) {
-                    d[i + 3] = 0; // Полностью прозрачный фон
+                    d[i + 3] = 0;
                 } else {
-                    // Мягкое сглаживание краёв контура от зелёного ореола
                     const alpha = Math.max(0, 1 - (greenness - 26) / 32);
                     d[i + 3] = Math.round(d[i + 3] * alpha);
                     const avg = Math.round((r + b) * 0.5);
@@ -307,7 +305,6 @@ window.GameArt = (function () {
                     d[i + 2] = avg;
                 }
             } else if (greenness > 8) {
-                // Убираем слабый зелёный рефлекс на белых перчатках
                 const desat = Math.round(r * 0.35 + gr * 0.45 + b * 0.2);
                 d[i] = desat;
                 d[i + 1] = desat;
@@ -325,7 +322,6 @@ window.GameArt = (function () {
             try {
                 SPRITES[key] = chromaKeyImage(img);
             } catch (e) {
-                // Фоллбэк при открытии через file:// без локального сервера
                 SPRITES[key] = img;
             }
         };
@@ -421,12 +417,11 @@ window.GameArt = (function () {
     function drawHeroHands(ctx, W, H, p) {
         animFrame++;
 
-        // Спавн гильз и дыма в момент выстрела
         if (p.shootT > lastShootT && p.wpn !== 'bat') {
             const isAK = p.wpn === 'ak47';
             shells.push({
-                x: isAK ? W * 0.56 : W * 0.52,
-                y: isAK ? H * 0.62 : H * 0.66,
+                x: isAK ? W * 0.45 : W * 0.68,
+                y: isAK ? H * 0.65 : H * 0.70,
                 vx: 3.8 + Math.random() * 4.2,
                 vy: -11 - Math.random() * 4,
                 rot: Math.random() * 6,
@@ -434,8 +429,8 @@ window.GameArt = (function () {
                 life: 26
             });
             smokePuffs.push({
-                x: isAK ? W * 0.72 : W * 0.42,
-                y: isAK ? H * 0.36 : H * 0.48,
+                x: isAK ? W * 0.62 : W * 0.56,
+                y: isAK ? H * 0.44 : H * 0.56,
                 vx: (Math.random() - 0.5) * 1.5,
                 vy: -2.2 - Math.random() * 1.4,
                 r: 12 + Math.random() * 7,
@@ -451,7 +446,7 @@ window.GameArt = (function () {
             const prog = Math.sin((p.kickT / 18) * Math.PI);
             const size = H * (0.76 + prog * 0.24);
             ctx.save();
-            ctx.translate(W * 0.32 + prog * 75, H + 115 - prog * 130);
+            ctx.translate(W * 0.34 + prog * 75, H + 115 - prog * 130);
             ctx.rotate(-0.22 + prog * 0.24);
             ctx.drawImage(SPRITES.kick, -size * 0.35, -size * 0.92, size, size);
             if (p.kickT > 7 && p.kickT < 13) {
@@ -475,21 +470,20 @@ window.GameArt = (function () {
             if (p.punchT > 4) return;
         }
 
-        // Покачивание при ходьбе в ритме старой хроники
         const steppedBob = Math.floor(p.bob * 2.5) / 2.5;
         const idle = Math.sin(Math.floor(animFrame / 4) * 0.45) * 2.5;
-        const bx = Math.cos(steppedBob) * 11;
-        const by = Math.abs(Math.sin(steppedBob)) * 8 + idle;
+        const bx = Math.cos(steppedBob) * 10;
+        const by = Math.abs(Math.sin(steppedBob)) * 7 + idle;
         const rel = p.reloadT > 0 ? Math.sin((p.reloadT / 22) * Math.PI) : 0;
 
         // --- 1. БЕЙСБОЛЬНАЯ БИТА (bat.png) ---
         if (p.wpn === 'bat') {
             if (!SPRITES.bat) return;
             const swing = p.shootT > 0 ? Math.sin((p.shootT / 18) * Math.PI) : 0;
-            const size = H * 0.82;
+            const size = H * 0.78;
             ctx.save();
-            ctx.translate(W * 0.55 + bx - swing * 155, H + 26 + by + swing * 20);
-            ctx.rotate(0.08 - swing * 0.95);
+            ctx.translate(W * 0.66 + bx - swing * 175, H + 48 + by + swing * 20);
+            ctx.rotate(0.10 - swing * 0.95);
             ctx.scale(1 + swing * 0.1, 1 + swing * 0.1);
 
             if (swing > 0.35) {
@@ -506,19 +500,18 @@ window.GameArt = (function () {
         }
 
         // --- 2. ПИСТОЛЕТ / РЕВОЛЬВЕР (gun_rev.png) ---
-        // (дуло смотрит влево-вверх, рукоять уходит вниз)
+        // Сдвинут правее (W * 0.70) и чуть ниже (H + 54), чтобы не закрывать центр и кнопки
         if (p.wpn === 'revolver') {
             if (!SPRITES.revolver) return;
             const rawShot = p.shootT > 0 ? (p.shootT / 15) : 0;
             const shot = rawShot > 0 ? Math.pow(Math.sin(rawShot * Math.PI), 0.65) : 0;
-            const size = H * 0.80;
+            const size = H * 0.75;
 
             ctx.save();
-            ctx.translate(W * 0.56 + bx + shot * 24, H + 24 + by + shot * 28 + rel * 85);
+            ctx.translate(W * 0.70 + bx + shot * 22, H + 54 + by + shot * 26 + rel * 85);
             ctx.rotate(shot * 0.22 - rel * 0.42);
             ctx.scale(1 + shot * 0.06, 1 + shot * 0.06);
 
-            // Вспышка у дула (верхний левый угол спрайта)
             if (p.shootT > 9) {
                 drawMuzzleFlash(ctx, -size * 0.29, -size * 0.76, 0.85, p.shootT * 0.4);
             }
@@ -529,19 +522,18 @@ window.GameArt = (function () {
         }
 
         // --- 3. АВТОМАТ / ПП (gun_ak.png) ---
-        // (дуло смотрит вправо-вверх, приклад уходит в левый нижний угол)
+        // Сдвинут левее (W * 0.34) и ниже (H + 56), чтобы приклад уходил в угол, а кнопки справа были свободны
         if (p.wpn === 'ak47') {
             if (!SPRITES.ak47) return;
             const rawShot = p.shootT > 0 ? (p.shootT / 6) : 0;
             const shot = rawShot > 0 ? Math.sin(rawShot * Math.PI) : 0;
-            const size = H * 0.86;
+            const size = H * 0.80;
 
             ctx.save();
-            ctx.translate(W * 0.44 + bx - shot * 18, H + 24 + by + shot * 18 + rel * 95);
+            ctx.translate(W * 0.34 + bx - shot * 18, H + 56 + by + shot * 18 + rel * 95);
             ctx.rotate(-shot * 0.10 + rel * 0.45);
             ctx.scale(1 + shot * 0.04, 1 + shot * 0.04);
 
-            // Вспышка у дула (верхний правый угол спрайта)
             if (p.shootT > 2) {
                 drawMuzzleFlash(ctx, size * 0.37, -size * 0.84, 0.95, p.shootT * 0.6);
             }
