@@ -8,33 +8,36 @@ window.addEventListener('DOMContentLoaded', () => {
     let soundEnabled = true;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
-
-    const bgMusic = new Audio('music.mp3');
-    bgMusic.preload = 'auto';
-    bgMusic.loop = false;
-    bgMusic.volume = 0.7;
+    let bgMusic = null;
 
     function startChapterMusic() {
         if (!soundEnabled) return;
         try {
+            if (!bgMusic) {
+                bgMusic = new Audio('music.mp3');
+                bgMusic.loop = false;
+                bgMusic.volume = 0.75;
+            }
+            bgMusic.pause();
             bgMusic.currentTime = 0;
-            const playPromise = bgMusic.play();
-            if (playPromise !== undefined) {
-                playPromise.catch(() => {
-                    const unlock = () => {
-                        if (soundEnabled && gameState === 'PLAYING' && bgMusic.paused) {
+            bgMusic.load();
+            const pr = bgMusic.play();
+            if (pr !== undefined) {
+                pr.catch(() => {
+                    const retryAudio = () => {
+                        if (soundEnabled && bgMusic && bgMusic.paused && gameState === 'PLAYING') {
                             bgMusic.play().catch(() => {});
                         }
                     };
-                    window.addEventListener('touchstart', unlock, { once: true });
-                    window.addEventListener('click', unlock, { once: true });
+                    document.addEventListener('touchend', retryAudio, { once: true });
+                    document.addEventListener('click', retryAudio, { once: true });
                 });
             }
         } catch (e) {}
     }
 
     function stopMusic() {
-        try { bgMusic.pause(); } catch (e) {}
+        try { if (bgMusic) bgMusic.pause(); } catch (e) {}
     }
 
     function playSound(type) {
@@ -168,7 +171,7 @@ window.addEventListener('DOMContentLoaded', () => {
             x: e.x, y: e.y, hp: e.hp, maxHp: e.hp, type: e.type || 'thug',
             alive: true, deadT: 0, bob: Math.random() * 6, cd: initialCd || baseCd,
             flash: 0, stun: 0, knockdown: 0, kvx: 0, kvy: 0, alert: false, talked: false,
-            strafeDir: Math.random() < 0.5 ? -1 : 1, strafeT: 35
+            strafeDir: Math.random() < 0.5 ? -1 : 1, strafeT: 35, stuckT: 0
         };
     }
 
@@ -272,7 +275,7 @@ window.addEventListener('DOMContentLoaded', () => {
     $('btn-scene-next').onclick = () => { if (sceneCb) sceneCb(); };
     $('btn-sound').onclick = e => {
         soundEnabled = !soundEnabled;
-        if (!soundEnabled) stopMusic(); else if (gameState === 'PLAYING') bgMusic.play().catch(() => {});
+        if (!soundEnabled) stopMusic(); else if (gameState === 'PLAYING' && bgMusic) bgMusic.play().catch(() => {});
         e.currentTarget.innerHTML = '<span class="suit">♥</span> ' + (soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ');
     };
 
@@ -509,7 +512,23 @@ window.addEventListener('DOMContentLoaded', () => {
 
         const remEnemies = enemies.filter(e => e.alive);
         if (remEnemies.length > 0 && remEnemies.length <= 2) {
-            remEnemies.forEach(e => { e.alert = true; });
+            remEnemies.forEach(e => {
+                e.alert = true;
+                e.stuckT = (e.stuckT || 0) + 1;
+                if (e.stuckT > 180 && !hasLOS(e.x, e.y, p.x, p.y)) {
+                    for (let ry = 1; ry < map.length - 1; ry++) {
+                        for (let rx = 1; rx < map.at(ry).length - 1; rx++) {
+                            const distToP = Math.hypot(rx + 0.5 - p.x, ry + 0.5 - p.y);
+                            if (getTile(rx, ry) === 0 && distToP > 3.5 && distToP < 8.5) {
+                                e.x = rx + 0.5;
+                                e.y = ry + 0.5;
+                                e.stuckT = 0;
+                                return;
+                            }
+                        }
+                    }
+                }
+            });
         }
 
         enemies.forEach(e => {
@@ -527,6 +546,7 @@ window.addEventListener('DOMContentLoaded', () => {
             const sees = d < 11.5 && hasLOS(e.x, e.y, p.x, p.y);
             if (sees) {
                 e.alert = true;
+                e.stuckT = 0;
                 if (!e.talked && dlgIndex < dlgQueue.length && dlgTimer <= 0) {
                     e.talked = true; showDialogue(dlgQueue.at(dlgIndex).speaker, dlgQueue.at(dlgIndex).text, 210); dlgIndex++;
                 }
@@ -688,7 +708,6 @@ window.addEventListener('DOMContentLoaded', () => {
 
         if (Art && Art.drawHeroHands) Art.drawHeroHands(ctx, W, H, p);
 
-        // Мини-радар в левом верхнем углу (показывает стены, выход и живых врагов)
         if (map.length > 0) {
             const rScale = 6, rX = 14, rY = 46;
             const mw = map.at(0).length, mh = map.length;
