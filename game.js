@@ -52,11 +52,11 @@ window.addEventListener('DOMContentLoaded', () => {
             const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), now = audioCtx.currentTime;
             osc.connect(gain); gain.connect(audioCtx.destination);
             osc.type = type === 'unlock' ? 'triangle' : 'sawtooth';
-            osc.frequency.setValueAtTime(type === 'unlock' ? 420 : 160, now);
-            osc.frequency.exponentialRampToValueAtTime(35, now + 0.16);
-            gain.gain.setValueAtTime(0.28, now);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
-            osc.start(now); osc.stop(now + 0.16);
+            osc.frequency.setValueAtTime(type === 'unlock' ? 420 : (type === 'revolver' ? 130 : 165), now);
+            osc.frequency.exponentialRampToValueAtTime(30, now + 0.18);
+            gain.gain.setValueAtTime(0.32, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+            osc.start(now); osc.stop(now + 0.18);
         } catch (e) {}
     }
 
@@ -64,7 +64,8 @@ window.addEventListener('DOMContentLoaded', () => {
     let timeLeft = CHAPTER_TIME_LIMIT, lastSecondTick = 0;
     let gameState = 'MENU', chIdx = 0, unlocked = 0, clues = new Array();
     let map = new Array(), enemies = new Array(), parts = new Array(), drops = new Array();
-    let dmgFlash = 0, hitMarkerT = 0, shakeT = 0, toastMsg = '', toastTime = 0, sceneCb = null, tick = 0;
+    let dmgFlash = 0, hitMarkerT = 0, shakeT = 0, shakePow = 0, shotFlash = 0, recoilY = 0;
+    let toastMsg = '', toastTime = 0, sceneCb = null, tick = 0;
     let ambushDone = false, currentAmbush = null, sceneAnimTick = 0, typeTimer = null;
     let dlgQueue = new Array(), dlgTimer = 0, dlgIndex = 0;
     let hasKeycard = false, switchesTotal = 0, switchesActivated = 0, safeSolved = false, activeSafeCoords = null;
@@ -82,6 +83,11 @@ window.addEventListener('DOMContentLoaded', () => {
         const s = Math.max(0, Math.ceil(sec));
         return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
     };
+
+    function addShake(time, power) {
+        shakeT = Math.max(shakeT, time);
+        shakePow = Math.max(shakePow, power);
+    }
 
     function showDialogue(speaker, text, duration) {
         if (!$('dialogue-banner')) return;
@@ -285,7 +291,6 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!soundEnabled) stopMusic(); else if (gameState === 'PLAYING' && bgMusic) bgMusic.play().catch(() => {});
         e.currentTarget.innerHTML = '<span class="suit">♥</span> ' + (soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ');
     };
-
     const keys = {}; let touchSprint = false;
     window.onkeydown = e => {
         keys[e.code] = true;
@@ -360,7 +365,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     hitAny = true; e.flash = 7; e.alert = true;
                     if (e.knockdown > 0) { finishedAny = true; p.score += 250; damageEnemy(e, e.type === 'boss' ? 4.5 : 999); }
                     else {
-                        const push = e.type === 'boss' ? 0.1 : 0.24;
+                        const push = e.type === 'boss' ? 0.14 : 0.32;
                         e.kvx = Math.cos(p.dir) * push; e.kvy = Math.sin(p.dir) * push;
                         if (knockDur) { e.knockdown = e.type === 'boss' ? 60 : knockDur; e.stun = 0; }
                         if (stunDur) e.stun = e.type === 'boss' ? 28 : stunDur;
@@ -369,29 +374,59 @@ window.addEventListener('DOMContentLoaded', () => {
                 }
             }
         });
-        if (hitAny) { hitMarkerT = 10; shakeT = 6; playSound(finishedAny ? 'finisher' : 'bat_hit'); if (finishedAny) toast('ДОБИВАНИЕ ' + label + '!'); }
+        if (hitAny) {
+            hitMarkerT = 12;
+            addShake(finishedAny ? 16 : 11, finishedAny ? 16 : 11);
+            recoilY = finishedAny ? 26 : 16;
+            playSound(finishedAny ? 'finisher' : 'bat_hit');
+            if (finishedAny) toast('ДОБИВАНИЕ ' + label + '!');
+        }
     }
 
-    function punch() { if (p.punchCd <= 0) { p.punchT = 16; p.punchCd = 34; playSound('punch'); meleeAttack(2.25, 0.75, 2.0, 150, 0, 'КУЛАКОМ'); } }
-    function kick() { if (p.kickCd <= 0) { p.kickT = 18; p.kickCd = 42; playSound('kick'); meleeAttack(2.25, 0.72, 1.5, 0, 55, 'НОГОЙ'); } }
+    function punch() { if (p.punchCd <= 0) { p.punchT = 16; p.punchCd = 34; playSound('punch'); addShake(6, 5); meleeAttack(2.25, 0.75, 2.0, 150, 0, 'КУЛАКОМ'); } }
+    function kick() { if (p.kickCd <= 0) { p.kickT = 18; p.kickCd = 42; playSound('kick'); addShake(7, 6); meleeAttack(2.25, 0.72, 1.5, 0, 55, 'НОГОЙ'); } }
 
     function damageEnemy(hit, dmg) {
         hit.hp -= dmg;
-        for (let i = 0; i < 6; i++) parts.push({ x: W / 2 + (Math.random() - 0.5) * 44, y: H / 2 + (Math.random() - 0.5) * 44, vx: (Math.random() - 0.5) * 7, vy: (Math.random() - 0.5) * 7 - 2, life: 18 });
+        for (let i = 0; i < 8; i++) parts.push({ x: W / 2 + (Math.random() - 0.5) * 48, y: H / 2 + (Math.random() - 0.5) * 48, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.5) * 9 - 2, life: 20 });
         if (hit.hp <= 0) {
             hit.alive = false; hit.deadT = 25; p.score += hit.maxHp * 120;
+            addShake(13, 12);
             if (Math.random() < 0.38) drops.push({ x: hit.x, y: hit.y, type: Math.random() < 0.65 ? 'ammo' : 'med' });
         }
     }
 
     function shoot() {
         if (p.shootT > 0 || p.reloadT > 0) return;
-        if (p.wpn === 'bat') { p.shootT = 18; playSound('bat_swing'); meleeAttack(2.4, 0.72, 3.0, 140, 0, 'БИТОЙ'); return; }
+        if (p.wpn === 'bat') { p.shootT = 18; playSound('bat_swing'); addShake(6, 5); meleeAttack(2.4, 0.72, 3.0, 140, 0, 'БИТОЙ'); return; }
         const isRev = p.wpn === 'revolver';
-        if (isRev) { if (p.magR <= 0) return reload(); p.magR--; p.shootT = 15; shakeT = 5; playSound('revolver'); }
-        else { if (p.magAK <= 0) return reload(); p.magAK--; p.shootT = 6; shakeT = 3; playSound('ak47'); p.dir += (Math.random() - 0.5) * 0.016; }
+        if (isRev) {
+            if (p.magR <= 0) return reload();
+            p.magR--;
+            p.shootT = 15;
+            addShake(11, 14);
+            recoilY = 24;
+            shotFlash = 4;
+            p.dir += (Math.random() - 0.5) * 0.035;
+            const kickBackX = -Math.cos(p.dir) * 0.045, kickBackY = -Math.sin(p.dir) * 0.045;
+            if (canMove(p.x + kickBackX, p.y, 0.22)) p.x += kickBackX;
+            if (canMove(p.x, p.y + kickBackY, 0.22)) p.y += kickBackY;
+            playSound('revolver');
+        } else {
+            if (p.magAK <= 0) return reload();
+            p.magAK--;
+            p.shootT = 6;
+            addShake(7, 9.5);
+            recoilY = 14;
+            shotFlash = 3;
+            p.dir += (Math.random() - 0.5) * 0.028;
+            const kickBackX = -Math.cos(p.dir) * 0.025, kickBackY = -Math.sin(p.dir) * 0.025;
+            if (canMove(p.x + kickBackX, p.y, 0.22)) p.x += kickBackX;
+            if (canMove(p.x, p.y + kickBackY, 0.22)) p.y += kickBackY;
+            playSound('ak47');
+        }
 
-        enemies.forEach(e => { if (e.alive && Math.hypot(e.x - p.x, e.y - p.y) < 11) e.alert = true; });
+        enemies.forEach(e => { if (e.alive && Math.hypot(e.x - p.x, e.y - p.y) < 12) e.alert = true; });
         let hit = null, minD = Infinity;
         const cone = isRev ? 0.14 : 0.21, dmg = isRev ? 3 : 1.5;
         enemies.forEach(e => {
@@ -401,7 +436,7 @@ window.addEventListener('DOMContentLoaded', () => {
             while (a < -Math.PI) a += Math.PI * 2; while (a > Math.PI) a -= Math.PI * 2;
             if (Math.abs(a) < cone && d < minD && hasLOS(p.x, p.y, e.x, e.y)) { minD = d; hit = e; }
         });
-        if (hit) { hit.flash = 6; hit.alert = true; hitMarkerT = 8; playSound('hit'); damageEnemy(hit, dmg); }
+        if (hit) { hit.flash = 6; hit.alert = true; hitMarkerT = 9; playSound('hit'); damageEnemy(hit, dmg); }
     }
 
     const getTile = (x, y) => (map.at(y) ? map.at(y).at(x) : undefined);
@@ -514,7 +549,10 @@ window.addEventListener('DOMContentLoaded', () => {
 
         if (p.shootT > 0) p.shootT--; if (p.reloadT > 0) p.reloadT--; if (p.kickT > 0) p.kickT--; if (p.kickCd > 0) p.kickCd--;
         if (p.punchT > 0) p.punchT--; if (p.punchCd > 0) p.punchCd--; if (dmgFlash > 0) dmgFlash--; if (hitMarkerT > 0) hitMarkerT--;
-        if (shakeT > 0) shakeT--; if (toastTime > 0) toastTime--;
+        if (shotFlash > 0) shotFlash--;
+        if (shakeT > 0) shakeT--; else shakePow = 0;
+        recoilY *= 0.72;
+        if (toastTime > 0) toastTime--;
         for (let i = parts.length - 1; i >= 0; i--) { const pt = parts.at(i); pt.x += pt.vx; pt.y += pt.vy; if (--pt.life <= 0) parts.splice(i, 1); }
 
         const mw = map.at(0).length, mh = map.length;
@@ -581,7 +619,10 @@ window.addEventListener('DOMContentLoaded', () => {
                     playSound('enemy_shoot');
                     if (Math.random() < Math.max(0.40, 0.88 - d * 0.042)) {
                         p.hp -= e.type === 'boss' ? 20 : 14;
-                        dmgFlash = 12; shakeT = 6; playSound('hit');
+                        dmgFlash = 14;
+                        addShake(14, 15);
+                        recoilY = -18;
+                        playSound('hit');
                         if (p.hp <= 0) {
                             fireHold = false; stopMusic(); gameState = 'END'; hideScreens();
                             $('end-title').textContent = 'ВЫ ПОДСТРЕЛЕНЫ';
@@ -652,7 +693,14 @@ window.addEventListener('DOMContentLoaded', () => {
         const isStreet = (ch.wallStyle === 'alley' || ch.wallStyle === 'docks' || ch.wallStyle === 'airship');
 
         ctx.save();
-        if (shakeT > 0) ctx.translate((Math.random() - 0.5) * shakeT * 1.4, (Math.random() - 0.5) * shakeT * 1.4);
+        const sxOff = shakeT > 0 ? (Math.random() - 0.5) * shakePow * 2.1 : 0;
+        const syOff = (shakeT > 0 ? (Math.random() - 0.5) * shakePow * 2.1 : 0) + recoilY;
+        const tilt = shakeT > 0 ? (Math.random() - 0.5) * 0.024 : 0;
+        ctx.translate(W / 2 + sxOff, H / 2 + syOff);
+        ctx.rotate(tilt);
+        ctx.scale(1.03, 1.03);
+        ctx.translate(-W / 2, -H / 2);
+
         ctx.fillStyle = isStreet ? '#060606' : (ch.ceilColor || '#141414'); ctx.fillRect(0, 0, W, H / 2);
         ctx.fillStyle = ch.floorColor || '#262626'; ctx.fillRect(0, H / 2, W, H / 2);
 
@@ -717,11 +765,34 @@ window.addEventListener('DOMContentLoaded', () => {
         });
 
         ctx.fillStyle = '#fff'; parts.forEach(pt => ctx.fillRect(pt.x, pt.y, 4, 4));
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath();
-        ctx.moveTo(W / 2 - 10, H / 2); ctx.lineTo(W / 2 - 4, H / 2); ctx.moveTo(W / 2 + 4, H / 2); ctx.lineTo(W / 2 + 10, H / 2);
-        ctx.moveTo(W / 2, H / 2 - 10); ctx.lineTo(W / 2, H / 2 - 4); ctx.moveTo(W / 2, H / 2 + 4); ctx.lineTo(W / 2, H / 2 + 10); ctx.stroke();
+
+        const spread = 5 + recoilY * 0.65;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = hitMarkerT > 0 ? 3 : 2;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - spread - 7, H / 2); ctx.lineTo(W / 2 - spread, H / 2);
+        ctx.moveTo(W / 2 + spread, H / 2); ctx.lineTo(W / 2 + spread + 7, H / 2);
+        ctx.moveTo(W / 2, H / 2 - spread - 7); ctx.lineTo(W / 2, H / 2 - spread);
+        ctx.moveTo(W / 2, H / 2 + spread); ctx.lineTo(W / 2, H / 2 + spread + 7);
+        if (hitMarkerT > 0) {
+            ctx.moveTo(W / 2 - 9, H / 2 - 9); ctx.lineTo(W / 2 - 4, H / 2 - 4);
+            ctx.moveTo(W / 2 + 9, H / 2 - 9); ctx.lineTo(W / 2 + 4, H / 2 - 4);
+            ctx.moveTo(W / 2 - 9, H / 2 + 9); ctx.lineTo(W / 2 - 4, H / 2 + 4);
+            ctx.moveTo(W / 2 + 9, H / 2 + 9); ctx.lineTo(W / 2 + 4, H / 2 + 4);
+        }
+        ctx.stroke();
 
         if (Art && Art.drawHeroHands) Art.drawHeroHands(ctx, W, H, p);
+
+        if (shotFlash > 0) {
+            ctx.fillStyle = 'rgba(255,255,255,' + (shotFlash * 0.045) + ')';
+            ctx.fillRect(0, 0, W, H);
+        }
+        if (dmgFlash > 0) {
+            ctx.fillStyle = 'rgba(255,255,255,' + (dmgFlash * 0.055) + ')';
+            ctx.fillRect(0, 0, W, H);
+        }
+        ctx.restore();
 
         if (map.length > 0) {
             const rScale = 6, rX = 14, rY = 46;
@@ -768,8 +839,6 @@ window.addEventListener('DOMContentLoaded', () => {
             ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(W / 2 - 235, 48, 470, 28);
             ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Courier New"'; ctx.textAlign = 'center'; ctx.fillText(toastMsg, W / 2, 66); ctx.textAlign = 'left';
         }
-        if (dmgFlash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (dmgFlash * 0.05) + ')'; ctx.fillRect(0, 0, W, H); }
-        ctx.restore();
     }
 
     const loop = () => { if (gameState === 'SCENE') renderSceneAnim(); update(); render(); requestAnimationFrame(loop); };
