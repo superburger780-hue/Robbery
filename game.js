@@ -8,23 +8,33 @@ window.addEventListener('DOMContentLoaded', () => {
     let soundEnabled = true;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
+
     const bgMusic = document.getElementById('bg-music');
+    let audioUnlocked = false;
+
+    function unlockAudioOnFirstTouch() {
+        if (audioUnlocked || !bgMusic) return;
+        bgMusic.muted = true;
+        bgMusic.play().then(() => {
+            bgMusic.pause();
+            bgMusic.currentTime = 0;
+            bgMusic.muted = false;
+            audioUnlocked = true;
+        }).catch(() => {});
+    }
+    document.addEventListener('touchstart', unlockAudioOnFirstTouch, { passive: true });
+    document.addEventListener('click', unlockAudioOnFirstTouch, { passive: true });
 
     function startChapterMusic() {
         if (!soundEnabled || !bgMusic) return;
         try {
-            bgMusic.volume = 0.75;
+            bgMusic.muted = false;
+            bgMusic.volume = 0.8;
             bgMusic.currentTime = 0;
             const pr = bgMusic.play();
             if (pr !== undefined) {
-                pr.catch(() => {
-                    const unlock = () => {
-                        if (soundEnabled && bgMusic.paused && gameState === 'PLAYING') {
-                            bgMusic.play().catch(() => {});
-                        }
-                    };
-                    document.addEventListener('touchstart', unlock, { once: true });
-                    document.addEventListener('click', unlock, { once: true });
+                pr.catch(err => {
+                    toast('ЗВУК: ' + (err.name || 'нажмите на экран'));
                 });
             }
         } catch (e) {}
