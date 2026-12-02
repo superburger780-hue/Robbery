@@ -10,14 +10,32 @@ window.addEventListener('DOMContentLoaded', () => {
     let audioCtx = null;
 
     const bgMusic = new Audio('music.mp3');
+    bgMusic.preload = 'auto';
     bgMusic.loop = false;
-    bgMusic.volume = 0.65;
+    bgMusic.volume = 0.7;
 
     function startChapterMusic() {
         if (!soundEnabled) return;
-        try { bgMusic.pause(); bgMusic.currentTime = 0; bgMusic.play().catch(() => {}); } catch (e) {}
+        try {
+            bgMusic.currentTime = 0;
+            const playPromise = bgMusic.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {
+                    const unlock = () => {
+                        if (soundEnabled && gameState === 'PLAYING' && bgMusic.paused) {
+                            bgMusic.play().catch(() => {});
+                        }
+                    };
+                    window.addEventListener('touchstart', unlock, { once: true });
+                    window.addEventListener('click', unlock, { once: true });
+                });
+            }
+        } catch (e) {}
     }
-    function stopMusic() { try { bgMusic.pause(); } catch (e) {} }
+
+    function stopMusic() {
+        try { bgMusic.pause(); } catch (e) {}
+    }
 
     function playSound(type) {
         if (!soundEnabled || !AudioCtx) return;
@@ -68,14 +86,14 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function save() {
         try {
-            localStorage.setItem('razboy_15ch_v2', JSON.stringify({
+            localStorage.setItem('razboy_15ch_v3', JSON.stringify({
                 ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp, sc: p.score, ak: p.hasAK, am: p.ammo, cl: clues
             }));
         } catch (e) {}
     }
 
     function load() {
-        try { const raw = localStorage.getItem('razboy_15ch_v2'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+        try { const raw = localStorage.getItem('razboy_15ch_v3'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
     }
 
     function updateMenu() {
@@ -257,6 +275,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!soundEnabled) stopMusic(); else if (gameState === 'PLAYING') bgMusic.play().catch(() => {});
         e.currentTarget.innerHTML = '<span class="suit">♥</span> ' + (soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ');
     };
+
     const keys = {}; let touchSprint = false;
     window.onkeydown = e => {
         keys[e.code] = true;
@@ -468,14 +487,7 @@ window.addEventListener('DOMContentLoaded', () => {
         else if (cell === 2) {
             const aliveList = enemies.filter(e => e.alive);
             if (aliveList.length > 0) {
-                if (toastTime <= 0) {
-                    const target = aliveList.at(0);
-                    let ang = Math.atan2(target.y - p.y, target.x - p.x) - p.dir;
-                    while (ang < -Math.PI) ang += Math.PI * 2;
-                    while (ang > Math.PI) ang -= Math.PI * 2;
-                    const side = Math.abs(ang) < 0.7 ? 'ВПЕРЕДИ' : (Math.abs(ang) > 2.4 ? 'СЗАДИ' : (ang > 0 ? 'СПРАВА' : 'СЛЕВА'));
-                    toast('ВЫХОД ЗАБЛОКИРОВАН! Врагов: ' + aliveList.length + ' (' + side + ')');
-                }
+                if (toastTime <= 0) toast('ВЫХОД ЗАБЛОКИРОВАН! Врагов: ' + aliveList.length + ' (см. радар)');
             } else {
                 setTile(pxC, pyC, 0); playSound('pickup'); exitChapter(); return;
             }
@@ -524,7 +536,10 @@ window.addEventListener('DOMContentLoaded', () => {
                 let vx = 0, vy = 0;
                 if (!sees || d > 3.0) { vx += (dx / d) * spd; vy += (dy / d) * spd; }
                 if (canMove(e.x + vx, e.y, 0.25)) e.x += vx;
+                else if (canMove(e.x, e.y + (dy >= 0 ? spd : -spd), 0.25)) e.y += (dy >= 0 ? spd : -spd);
+
                 if (canMove(e.x, e.y + vy, 0.25)) e.y += vy;
+                else if (canMove(e.x + (dx >= 0 ? spd : -spd), e.y, 0.25)) e.x += (dx >= 0 ? spd : -spd);
 
                 if (sees && --e.cd <= 0) {
                     e.cd = e.type === 'boss' ? 36 : 52;
@@ -557,7 +572,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const fin = CHAPTERS.at(chIdx), next = chIdx + 1;
         if (next >= CHAPTERS.length) {
             showScene('ФИНАЛ • БОНУС +' + bonus, fin.title, fin.outroSpeaker, fin.outroText, 'ЗАВЕРШИТЬ ДЕЛО', () => {
-                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_15ch_v2');
+                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy_15ch_v3');
                 $('end-title').textContent = 'ДЕЛО ЗАКРЫТО!';
                 $('end-text').textContent = 'Синдикат разгромлен! Улик: ' + clues.length + '/' + CHAPTERS.length + '. Счет: ' + p.score;
                 $('btn-retry').classList.add('hidden'); $('screen-end').classList.remove('hidden');
@@ -672,6 +687,47 @@ window.addEventListener('DOMContentLoaded', () => {
         ctx.moveTo(W / 2, H / 2 - 10); ctx.lineTo(W / 2, H / 2 - 4); ctx.moveTo(W / 2, H / 2 + 4); ctx.lineTo(W / 2, H / 2 + 10); ctx.stroke();
 
         if (Art && Art.drawHeroHands) Art.drawHeroHands(ctx, W, H, p);
+
+        // Мини-радар в левом верхнем углу (показывает стены, выход и живых врагов)
+        if (map.length > 0) {
+            const rScale = 6, rX = 14, rY = 46;
+            const mw = map.at(0).length, mh = map.length;
+            ctx.fillStyle = 'rgba(5,5,5,0.82)';
+            ctx.fillRect(rX - 2, rY - 2, mw * rScale + 4, mh * rScale + 4);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(rX - 2, rY - 2, mw * rScale + 4, mh * rScale + 4);
+
+            for (let my = 0; my < mh; my++) {
+                for (let mx = 0; mx < mw; mx++) {
+                    const cv = getTile(mx, my);
+                    if (isSolidTile(cv) || cv === 9) {
+                        ctx.fillStyle = '#555';
+                        ctx.fillRect(rX + mx * rScale, rY + my * rScale, rScale, rScale);
+                    } else if (cv === 2) {
+                        ctx.fillStyle = '#fff';
+                        ctx.fillRect(rX + mx * rScale, rY + my * rScale, rScale, rScale);
+                    }
+                }
+            }
+            enemies.forEach(e => {
+                if (!e.alive) return;
+                ctx.fillStyle = (tick % 16 < 8) ? '#ffffff' : '#666666';
+                ctx.beginPath();
+                ctx.arc(rX + e.x * rScale, rY + e.y * rScale, 2.6, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(rX + p.x * rScale, rY + p.y * rScale, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(rX + p.x * rScale, rY + p.y * rScale);
+            ctx.lineTo(rX + (p.x + Math.cos(p.dir) * 1.6) * rScale, rY + (p.y + Math.sin(p.dir) * 1.6) * rScale);
+            ctx.stroke();
+        }
 
         if (toastTime > 0) {
             ctx.fillStyle = 'rgba(5,5,5,0.9)'; ctx.fillRect(W / 2 - 235, 48, 470, 28);
