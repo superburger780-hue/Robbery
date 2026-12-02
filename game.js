@@ -8,29 +8,23 @@ window.addEventListener('DOMContentLoaded', () => {
     let soundEnabled = true;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
-    let bgMusic = null;
+    const bgMusic = document.getElementById('bg-music');
 
     function startChapterMusic() {
-        if (!soundEnabled) return;
+        if (!soundEnabled || !bgMusic) return;
         try {
-            if (!bgMusic) {
-                bgMusic = new Audio('music.mp3');
-                bgMusic.loop = false;
-                bgMusic.volume = 0.75;
-            }
-            bgMusic.pause();
+            bgMusic.volume = 0.75;
             bgMusic.currentTime = 0;
-            bgMusic.load();
             const pr = bgMusic.play();
             if (pr !== undefined) {
                 pr.catch(() => {
-                    const retryAudio = () => {
-                        if (soundEnabled && bgMusic && bgMusic.paused && gameState === 'PLAYING') {
+                    const unlock = () => {
+                        if (soundEnabled && bgMusic.paused && gameState === 'PLAYING') {
                             bgMusic.play().catch(() => {});
                         }
                     };
-                    document.addEventListener('touchend', retryAudio, { once: true });
-                    document.addEventListener('click', retryAudio, { once: true });
+                    document.addEventListener('touchstart', unlock, { once: true });
+                    document.addEventListener('click', unlock, { once: true });
                 });
             }
         } catch (e) {}
@@ -272,7 +266,10 @@ window.addEventListener('DOMContentLoaded', () => {
     $('btn-close-journal').onclick = () => { hideScreens(); $('mobile-controls').classList.remove('hidden'); $('hud-top').classList.remove('hidden'); gameState = 'PLAYING'; lastSecondTick = performance.now(); };
     $('btn-retry').onclick = () => { const s = load(); p.hp = s ? Math.max(85, s.hp) : 100; p.stamina = 100; p.ammo = s ? Math.max(42, s.am) : 42; p.magR = 6; if (p.hasAK) p.magAK = 30; launch(); };
     $('btn-back-menu').onclick = openMenu; $('btn-menu').onclick = openMenu; $('btn-end-menu').onclick = openMenu;
-    $('btn-scene-next').onclick = () => { if (sceneCb) sceneCb(); };
+    $('btn-scene-next').onclick = () => {
+        if (soundEnabled && bgMusic && bgMusic.paused) bgMusic.play().catch(() => {});
+        if (sceneCb) sceneCb();
+    };
     $('btn-sound').onclick = e => {
         soundEnabled = !soundEnabled;
         if (!soundEnabled) stopMusic(); else if (gameState === 'PLAYING' && bgMusic) bgMusic.play().catch(() => {});
@@ -510,26 +507,34 @@ window.addEventListener('DOMContentLoaded', () => {
         if (shakeT > 0) shakeT--; if (toastTime > 0) toastTime--;
         for (let i = parts.length - 1; i >= 0; i--) { const pt = parts.at(i); pt.x += pt.vx; pt.y += pt.vy; if (--pt.life <= 0) parts.splice(i, 1); }
 
+        const mw = map.at(0).length, mh = map.length;
         const remEnemies = enemies.filter(e => e.alive);
-        if (remEnemies.length > 0 && remEnemies.length <= 2) {
-            remEnemies.forEach(e => {
+
+        remEnemies.forEach(e => {
+            if (e.x < 1.3) e.x = 1.5;
+            if (e.y < 1.3) e.y = 1.5;
+            if (e.x > mw - 1.3) e.x = mw - 1.5;
+            if (e.y > mh - 1.3) e.y = mh - 1.5;
+
+            const inWall = isSolidTile(getTile(Math.floor(e.x), Math.floor(e.y)));
+            if (remEnemies.length <= 2) {
                 e.alert = true;
                 e.stuckT = (e.stuckT || 0) + 1;
-                if (e.stuckT > 180 && !hasLOS(e.x, e.y, p.x, p.y)) {
-                    for (let ry = 1; ry < map.length - 1; ry++) {
-                        for (let rx = 1; rx < map.at(ry).length - 1; rx++) {
-                            const distToP = Math.hypot(rx + 0.5 - p.x, ry + 0.5 - p.y);
-                            if (getTile(rx, ry) === 0 && distToP > 3.5 && distToP < 8.5) {
-                                e.x = rx + 0.5;
-                                e.y = ry + 0.5;
-                                e.stuckT = 0;
-                                return;
-                            }
+            }
+            if (inWall || (remEnemies.length <= 2 && e.stuckT > 180)) {
+                for (let ry = 1; ry < mh - 1; ry++) {
+                    for (let rx = 1; rx < mw - 1; rx++) {
+                        const distToP = Math.hypot(rx + 0.5 - p.x, ry + 0.5 - p.y);
+                        if (getTile(rx, ry) === 0 && distToP > 2.5 && distToP < 7.5) {
+                            e.x = rx + 0.5;
+                            e.y = ry + 0.5;
+                            e.stuckT = 0;
+                            return;
                         }
                     }
                 }
-            });
-        }
+            }
+        });
 
         enemies.forEach(e => {
             if (!e.alive) { if (e.deadT > 0) e.deadT--; return; }
